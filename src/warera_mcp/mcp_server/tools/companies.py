@@ -46,8 +46,10 @@ def register(mcp: FastMCP) -> None:
         name="get_recommended_regions",
         description=(
             "Get the game's ranked regions and production bonus components for an item. "
-            "Set include_deposit=false to request bonuses without deposits. Requires API key "
-            "only; JWT is not used. Coverage is the game's recommendations, not all regions."
+            "Since v0.27 deposits are switched off, so deposit components are usually zero, "
+            "and the game has been observed returning no recommendations at all. "
+            "include_deposit=false excludes deposit bonuses. Requires API key only; JWT is not "
+            "used. Coverage is the game's recommendations, not all regions."
         ),
         annotations=READ_ONLY_ANNOTATIONS,
     )

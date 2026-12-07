@@ -188,6 +188,8 @@ class PlayerResourcesResult(ToolResult):
     expected_sales_proceeds: float | None = None
     orders_observed_at: UtcDateTime | None = None
     orders_requested: bool
+    gems: float | None = None
+    estimated_values: dict[str, float] | None = None
     partial: bool = False
 
 
@@ -295,10 +297,17 @@ class CountryFacts(DomainModel):
     code: str | None = None
     population: int | None = None
     development: float | None = None
+    core_development: float | None = None
+    average_development: float | None = None
+    government_type: str | None = None
+    ruling_party_id: str | None = None
     taxes: dict[str, float] | None = None
-    specialized_item: str | None = None
+    daily_income: dict[str, float] | None = None
+    unrest_bar: float | None = None
+    unrest_bar_max: float | None = None
     wars_with: list[str] | None = None
     allies: list[str] | None = None
+    defensive_pacts: list[str] | None = None
     alliance_id: str | None = None
     enemy: str | None = None
 
@@ -312,6 +321,7 @@ class RegionSummary(DomainModel):
     development: float | None = None
     climate: str | None = None
     biome: str | None = None
+    strategic_resource: str | None = None
 
 
 class GetCountryOverviewResult(ToolResult):
@@ -330,15 +340,6 @@ class CountryRef(DomainModel):
     code: str | None = None
 
 
-class Deposit(DomainModel):
-    """Region deposit window; bonus is normalised to a fraction."""
-
-    type: str | None = None
-    bonus_fraction: float | None = None
-    starts_at: UtcDateTime | None = None
-    ends_at: UtcDateTime | None = None
-
-
 class RegionDetail(DomainModel):
     """Region detail projection."""
 
@@ -348,9 +349,17 @@ class RegionDetail(DomainModel):
     is_capital: bool | None = None
     climate: str | None = None
     biome: str | None = None
+    initial_country_id: str | None = None
+    is_linked_to_capital: bool | None = None
     population: int | None = None
+    current_population: int | None = None
+    residents: int | None = None
     development: float | None = None
-    deposit: Deposit | None = None
+    base_development: float | None = None
+    daily_income: dict[str, float] | None = None
+    strategic_resource: str | None = None
+    company_count: int | None = None
+    employee_count: int | None = None
     neighbors: list[str] | None = None
     upgrades: dict[str, float] | None = None
 
@@ -461,48 +470,6 @@ class OrderBookResult(ToolResult):
     buy_orders: list[OrderBookLevel] = Field(default_factory=list)
     sell_orders: list[OrderBookLevel] = Field(default_factory=list)
     depth: OrderBookDepth | None = None
-
-
-# ------------------------------------------------------------------------------ work
-class WageStats(DomainModel):
-    """Wage benchmark for one item; gross/net semantics untouched."""
-
-    min: float | None = None
-    max: float | None = None
-    average: float | None = None
-    top_offer: float | None = None
-    top_eligible_offer: float | None = None
-    top_eligible_offers: list[float] | None = None
-
-
-class WorkOffer(DomainModel):
-    """One work offer, projected and optionally locally filtered."""
-
-    id: str | None = None
-    user_id: str | None = None
-    company_id: str | None = None
-    region_id: str | None = None
-    quantity: float | None = None
-    initial_quantity: float | None = None
-    created_at: UtcDateTime | None = None
-    updated_at: UtcDateTime | None = None
-    wage: float | None = None
-    wage_after_tax: float | None = None
-    minimum_energy: float | None = None
-    minimum_production: float | None = None
-    minimum_level: float | None = None
-    citizenship: str | None = None
-    text: str | None = None
-
-
-class GetWorkMarketResult(ToolResult):
-    """Output of ``get_work_market``."""
-
-    item_code: str
-    page: PageInfo | None = None
-    wage_stats: WageStats | None = None
-    offers: list[WorkOffer] = Field(default_factory=list)
-    partial: bool = False
 
 
 # --------------------------------------------------------------------------- battles
@@ -767,7 +734,6 @@ __all__ = [
     "CompanySummary",
     "CountryFacts",
     "CountryRef",
-    "Deposit",
     "DomainModel",
     "EntityRanking",
     "EventSummary",
@@ -780,7 +746,6 @@ __all__ = [
     "GetPlayerCompaniesResult",
     "GetPlayerResult",
     "GetRegionResult",
-    "GetWorkMarketResult",
     "MarketPrice",
     "MilitaryUnit",
     "MilitaryUnitInvestment",
@@ -815,7 +780,5 @@ __all__ = [
     "SearchMilitaryUnitsResult",
     "ToolResult",
     "UtcDateTime",
-    "WageStats",
-    "WorkOffer",
     "to_rfc3339_z",
 ]

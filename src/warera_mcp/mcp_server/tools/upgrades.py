@@ -86,7 +86,7 @@ def register(mcp: FastMCP) -> None:
             "Disabled/pending records are preserved. absent_upgrade_types means no record "
             "returned;  "
             "unavailable_upgrade_types means a failed/invalid read and partial=true. Missing costs "
-            "or levels are unknown. Use get_region for territory/deposit context and "
+            "or levels are unknown. Use get_region for territory context and "
             "get_game_rules  "
             "for configured effects; reported investments are not current treasury."
         ),

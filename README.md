@@ -7,7 +7,7 @@
 
 A **read-only** [MCP](https://modelcontextprotocol.io) server that lets an AI assistant
 look things up in the browser game **WarEra** — players, companies, countries, markets,
-battles, military units, equipment, governments, rankings, workers, transactions, events and articles — and answer questions about them in plain language.
+battles, military units, equipment, governments, parties, elections, rankings, manager jobs, transactions, events and articles — and answer questions about them in plain language.
 
 > ### ⚠️ Unofficial project
 > This is an **unofficial, community-made** project. It is **not affiliated with, endorsed by,
@@ -132,18 +132,19 @@ After updates, restart or reconnect the MCP server so the client refreshes its t
 | Companies | `get_company_overview`, `get_recommended_regions`, `get_company_upgrades` |
 | Discovery | `get_country_players`, `search_entities` |
 | World | `get_country_overview`, `get_country_wars`, `get_region`, `get_region_upgrades`, `get_country_government` |
-| Market | `get_item_catalog`, `get_market_price`, `get_market_prices`, `search_market`, `get_work_market` |
+| Politics | `search_parties`, `get_party`, `get_alliance`, `get_elections` |
+| Market | `get_item_catalog`, `get_market_price`, `get_market_prices`, `search_market` |
 | Battles | `search_battles`, `get_battle`, `get_battle_ranking`, `get_round`, `get_round_hits`, `get_battle_orders`, `get_battle_loot` |
 | Mercenaries | `search_mercenary_auctions` |
-| Rankings | `get_global_ranking` |
-| Labor | `get_work_offer`, `get_workers` |
+| Rankings | `get_global_ranking`, `get_ranking_position` |
+| Jobs | `get_manager_market`, `get_company_manager` |
 | Transactions | `search_transactions` |
 | Military units | `search_military_units`, `get_military_unit`, `get_military_unit_members`, `get_military_unit_investments`, `get_military_unit_ranking`, `get_military_unit_upgrades` |
 | Events | `search_events` |
 | Articles | `search_articles`, `get_article` |
 | Official configuration | `get_game_rules`, `get_skill_progression`, `get_item_details`, `get_game_schedule` |
 
-All 44 tools are marked read-only. There is deliberately **no** generic "call any endpoint" tool.
+All 48 tools are marked read-only. There is deliberately **no** generic "call any endpoint" tool.
 
 ### Locations and player resources
 
@@ -153,11 +154,17 @@ taxes as fractions, plus region/country names when available. API key is require
 JWT is never used for this operation, even when supplied. The ranking covers the recommendations
 returned by the game (five in the verified responses), not every world region. `offset` and `limit` page
 that returned list; deposit bonuses are never subtracted using an inferred formula.
+Deposits have been switched off in game since v0.27, so `depositBonus` is normally zero;
+strategic-resource bonuses are reported separately.
+On 2026-12-07 (v0.28) the game returned an empty list for every item tried; the tool
+then says so in `warnings` instead of inferring a ranking.
 
 `get_player_resources(user_id=..., item_codes=["iron", "steel", "fish"])` reads available
 money and basic materials from the player's inventory, market reservations, and owner-order
 aggregates including quantities for sale. Use an exact `username` instead of `user_id` when
-necessary. Set `include_orders=false` to skip the order read. Keep available materials,
+necessary. Set `include_orders=false` to skip the order read. The result also carries `gems` and
+`estimated_values` (money, basic items, weapons, equipment and total) as the game
+reports them; the estimate is the game's own valuation, not spendable cash. Keep available materials,
 market reservations and sell quantities separate: reservations and orders can describe
 the same stock. Expected sales proceeds are not available money. Missing/malformed fields
 remain unknown; a valid sparse quantity map treats omitted requested codes as zero.
@@ -190,13 +197,6 @@ bids, asks and quantities, use `search_market` for each relevant material. Visib
 orders are snapshots and do not guarantee execution or sufficient liquidity.
 
 ### Filtered pages and visible market depth
-
-`get_work_market(item_code="iron", region_id=..., citizenship=..., level=18,
-energy=10, production=10)` sends the documented offer filters upstream before
-pagination. `user_id` filters by the offer's user ID. Zero numeric values are sent
-explicitly; omitted values are not inferred from a player profile. The tool does
-not independently certify eligibility. **`item_code` selects the wage benchmark,
-not the product of the offers.** Wages retain API units; no hourly rate is inferred.
 
 `limit` (1–10) controls the upstream offer page size. Continue with
 `page.next_cursor` and the same filters. `minimum_net_wage` remains a local filter
@@ -353,8 +353,8 @@ counts, tick counters/points and timestamps from the current nested API shape,
 while accepting the older flat fields. Equipment and last-hit payloads remain
 outside those compact summaries.
 
-These reads were verified anonymously on 2026-10-05 against OpenAPI 0.17.4-beta
-([machine-readable specification](https://api2.warera.io/openapi.json)). They use
+These reads were last verified anonymously against the live API on 2026-12-07
+(game version 0.28.x). They use
 GET, public TTL caching and the existing output-byte limit. MU management actions
 remain outside this read-only project. For MU transaction history use
 `search_transactions(military_unit_id=...)` with a request-scoped API key.
@@ -384,7 +384,8 @@ maps at 64 entries.
 `get_region_upgrades` covers `bunker`, `base` and `pacificationCenter`. Omit
 `upgrade_types` for all three, or select a subset. Reported status/level,
 money/concrete/steel investments and activation/change dates remain separate.
-`absent_upgrade_types` means a successful null response; it does not infer a zero level.
+`absent_upgrade_types` means the game reported no such upgrade (a null response or, since
+v0.27, a `NOT_FOUND` answer); it does not infer a zero level.
 `unavailable_upgrade_types` identifies failed or invalid reads and sets `partial=true`.
 Use company/region tools for context and game configuration for supported upgrade costs/effects.
 
@@ -392,6 +393,20 @@ Use company/region tools for context and game configuration for supported upgrad
 user IDs, a locally paginated congress roster and reported activity dates. `congress_member_count`
 covers the returned roster; a missing roster is unknown. Follow the user IDs with
 `get_player`. These references describe reported roles, not independently verified permissions.
+
+### Parties, alliances and elections
+
+`search_parties(country_id=..., search="...", limit=10)` pages a country's or region's
+parties with leader, member count and creation date; follow `page.next_cursor` with the
+same filters. `get_party(party_id=..., offset=0, limit=20)` returns one party with its
+reported fields and a locally paged member-ID roster. `get_alliance(alliance_id=...)`
+returns the member countries, development figures and alliance rankings. Alliance IDs
+come from `get_country_overview`.
+
+`get_elections(country_id=...)` or `get_elections(party_id=...)` (exactly one) lists
+presidential and congress elections with candidates, vote totals, party lists, seats and
+elected user IDs, newest first. Candidate lists are capped at 30. Party, alliance and
+candidate names are untrusted player text. Polls are not covered yet.
 
 ### Rounds, orders, loot and mercenary contracts
 
@@ -424,32 +439,26 @@ undocumented conversion or guaranteed final payout is inferred.
 
 ### Global rankings
 
-`get_global_ranking(ranking_type="userDamages", offset=0, limit=10)` supports all
-36 documented user, country, alliance and MU ranking types. It preserves entity IDs,
-reported rank/value/tier, tier thresholds and country/MU links when supplied.
-There is no automatic profile fan-out; use linked tools as needed. Offsets page the
-snapshot returned by the API, not the entire world population; `snapshot_count`
-reports that snapshot's size. No historical week selector is documented. For MU name
+`get_global_ranking(ranking_type="userDamages", limit=10, cursor=..., country_id=...)`
+pages the complete live ranking (not only the top 100) for all supported user, country,
+alliance and MU ranking types; follow `page.next_cursor` with the same type and filter.
+`country_id` restricts user and MU rankings to one country. It preserves entity IDs, reported
+rank/value/tier, tier thresholds, `reported_total_count` and the ranking update time.
+`get_ranking_position(ranking_type=..., entity_id=...)` returns one entity's entry and
+its neighbours without paging. There is no automatic profile fan-out. For MU name
 expansion use `get_military_unit_ranking`. Wealth rankings are not spendable inventory.
 
-### Work details and API-key transactions
+### Manager jobs and API-key transactions
 
-`get_work_offer(work_offer_id=...)` or `get_work_offer(company_id=...)` reads one
-public offer; supply exactly one identifier. It includes wage/net wage, offer quantities,
-minimum energy/production/level when supplied, linked entities and timestamps.
-Use `get_work_market` for filtered offer discovery.
+Since v0.27 companies run on NPC employees, and **manager** is the only player job.
+`get_manager_market(limit=10, region_id=..., country_id=..., cursor=...)` returns open
+manager offers (hourly wage per management point, maximum hourly wage, minimum
+management), the current wage range and the top offer. `get_company_manager(company_id=...)`
+returns the hired manager, if any, and the company's open manager offer. Neither needs
+credentials. The former work-offer and worker endpoints no longer exist upstream.
 
-`get_workers` and `search_transactions` require `player_context={"api_key":"..."}`.
-They were verified with API key on 2026-10-05; neither requires JWT and neither uses
-shared caching. Credentials are never returned in the result.
-
-`get_workers(company_id=...)` lists company workers; `get_workers(user_id=...)`
-lists workers grouped across that user's employer company portfolio, not the user's
-own employment. Supply exactly one scope. Wage, fidelity, joining/locking dates and
-worker IDs support profile/company joins. Offset/limit page the returned snapshot
-locally. `snapshot_count` and the separately reported `reported_total_workers_count`
-are distinct observations; missing or failed counts remain unknown. Empty worker
-arrays are known empty lists. Company summaries are capped at 20, with explicit truncation.
+`search_transactions` requires `player_context={"api_key":"..."}`. It does not require
+JWT and does not use shared caching. Credentials are never returned in the result.
 
 `search_transactions(user_id=..., military_unit_id=..., transaction_types=["donation"])
 also supports country, party and item-code filters. All filters apply upstream; omission
@@ -500,7 +509,7 @@ Both exposed queries were checked anonymously against the
 ## Privacy & security
 
 - Public operations run anonymously and never forward supplied credentials.
-- Region recommendations, workers and transactions require API key.
+- Region recommendations and transactions require API key.
 - Inventory and owner orders require JWT; current equipped items are public.
 - Configuration tools always read anonymously and do not accept `player_context`.
 - If supplied, `player_context` carries the caller's own request-scoped `api_key` or `jwt`.

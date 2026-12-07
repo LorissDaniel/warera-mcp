@@ -361,3 +361,25 @@ def test_ranking_and_roster_end_pages(settings: Settings, stub: UpstreamStub) ->
         assert roster.structuredContent["has_more"] is False
 
     run_mcp(settings, stub, scenario)
+
+
+def test_not_found_upgrades_are_missing_not_partial(
+    settings: Settings,
+    stub: UpstreamStub,
+) -> None:
+    stub.route("mu.getById", MU)
+    stub.route_envelope(
+        "upgrade.getUpgradeByTypeAndEntity",
+        {"error": {"json": {"message": "Upgrades not found", "data": {"code": "NOT_FOUND"}}}},
+        status=404,
+    )
+
+    async def scenario(session: Any) -> None:
+        response = await session.call_tool(
+            "get_military_unit_upgrades", {"military_unit_id": "mu1"}
+        )
+        assert response.isError is False
+        assert response.structuredContent["upgrades"] == []
+        assert response.structuredContent["partial"] is False
+
+    run_mcp(settings, stub, scenario)

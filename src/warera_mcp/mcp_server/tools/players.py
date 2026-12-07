@@ -37,7 +37,8 @@ def register(mcp: FastMCP) -> None:
         name="get_player_resources",
         description=(
             "Get a player's available money and basic materials, market reservations and optional "
-            "owner-order totals including quantities for sale. Requires JWT: API key cannot read "
+            "owner-order totals including quantities for sale, plus gems and the game's "
+            "estimated inventory value. Requires JWT: API key cannot read "
             "these endpoints. This does not infer spendable balance or stock from public "
             "wealth stats."
         ),

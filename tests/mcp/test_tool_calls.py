@@ -75,20 +75,26 @@ def seed_public_routes(stub: UpstreamStub) -> None:
         "company.getProductionBonus", {"strategicBonus": 11, "depositBonus": 30, "total": 41}
     )
     stub.route(
-        "workOffer.getWageStats",
-        {"allowedRange": {"min": 1, "max": 9, "average": 4}, "topOffer": {"wage": 9}},
+        "managerOffer.getWageStats",
+        {
+            "allowedRange": {"min": 0.14, "max": 0.21, "average": 0.175, "source": "market"},
+            "topOffer": 0.21,
+            "topEligibleOffer": None,
+        },
     )
     stub.route(
-        "workOffer.getWorkOffersPaginated",
+        "managerOffer.getManyPaginated",
         {
             "items": [
                 {
+                    "_id": "mo1",
                     "company": "co1",
+                    "user": "u1",
                     "region": "r1",
-                    "quantity": 2,
-                    "wage": 9,
-                    "wageAfterTax": 8,
-                    "text": "join <script>bad()</script> now",
+                    "rateManagement": 0.0191,
+                    "maxHourlyWage": 0.21,
+                    "minManagement": 9,
+                    "createdAt": "2026-12-07T17:55:28.233Z",
                 }
             ],
             "nextCursor": "cursor-1",
@@ -497,18 +503,21 @@ def test_search_market_depth_requires_a_single_side(settings: Settings, stub: Up
     run_mcp(settings, stub, scenario)
 
 
-def test_get_work_market_filters_locally(settings: Settings, stub: UpstreamStub) -> None:
+def test_get_manager_market_reports_hourly_wages(settings: Settings, stub: UpstreamStub) -> None:
     seed_public_routes(stub)
 
     async def scenario(session: Any) -> None:
-        result = await session.call_tool(
-            "get_work_market", {"item_code": "iron", "minimum_net_wage": 1000}
-        )
+        result = await session.call_tool("get_manager_market", {"country_id": "c1"})
         payload = result.structuredContent
-        assert payload["offers"] == []
-        assert any("locally" in warning for warning in payload["warnings"])
+        offer = payload["offers"][0]
+        assert offer["employer_id"] == "u1" and offer["minimum_management"] == 9
+        assert offer["hourly_wage_per_management_point"] == 0.0191
+        assert payload["wage_range"]["average"] == 0.175
+        assert payload["top_offer_hourly_wage"] == 0.21
+        assert payload["page"] == {"next_cursor": "cursor-1", "has_more": True}
 
     run_mcp(settings, stub, scenario)
+    assert stub.inputs("managerOffer.getManyPaginated") == [{"limit": 10, "countryId": "c1"}]
 
 
 def test_search_battles_reports_unfiltered_page(settings: Settings, stub: UpstreamStub) -> None:
@@ -720,9 +729,9 @@ def test_raw_company_and_item_do_not_report_missing_recipes(
 ) -> None:
     stub.route("company.getById", {"_id": "co-1", "itemCode": "fish"})
     stub.route("company.getProductionBonus", {"total": 0})
-    stub.route("gameConfig.getGameConfig", {
-        "items": {"fish": {"type": "raw", "productionPoints": 40}}
-    })
+    stub.route(
+        "gameConfig.getGameConfig", {"items": {"fish": {"type": "raw", "productionPoints": 40}}}
+    )
 
     async def scenario(session: Any) -> None:
         overview = await session.call_tool("get_company_overview", {"company_id": "co-1"})
@@ -732,9 +741,7 @@ def test_raw_company_and_item_do_not_report_missing_recipes(
         assert overview.structuredContent["warnings"] == []
         item = await session.call_tool("get_item_details", {"item_code": "fish"})
         assert item.isError is False
-        assert item.structuredContent["item"]["production"] == {
-            "production_points_per_unit": 40
-        }
+        assert item.structuredContent["item"]["production"] == {"production_points_per_unit": 40}
         assert item.structuredContent["partial"] is False
 
     run_mcp(settings, stub, scenario)

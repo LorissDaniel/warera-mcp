@@ -26,8 +26,9 @@ GET_COUNTRY_OVERVIEW_DESCRIPTION = (
 )
 
 GET_REGION_DESCRIPTION = (
-    "Get a region's detail by id or exact name: population, development, climate, deposit and "
-    "optionally its country. Region names repeat across countries, so ambiguous matches are "
+    "Get a region's detail by id or exact name: population, residents, development, daily "
+    "income breakdown, strategic resource, company/employee counts, climate and optionally its "
+    "country. Region names repeat across countries, so ambiguous matches are "
     "rejected and reported instead of guessed. It does not recommend where to build."
 )
 

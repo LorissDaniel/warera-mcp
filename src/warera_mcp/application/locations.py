@@ -18,11 +18,10 @@ from warera_mcp.warera.client import UpstreamRead
 from warera_mcp.warera.schemas import as_mapping, as_sequence, clean_name, extract_ident
 
 RECOMMENDATIONS = "company.getRecommendedRegionIdsByItemCode"
-BONUS_FIELDS = {
-    "strategicBonus": "strategic",
-    "depositBonus": "deposit",
-    "ethicSpecializationBonus": "ethic_specialization",
-    "ethicDepositBonus": "ethic_deposit",
+# v0.27 removed ethic bonuses and renamed the strategic component; deposits are off.
+BONUS_FIELDS: dict[str, tuple[str, ...]] = {
+    "strategic": ("strategicResourcesBonus", "strategicBonus"),
+    "deposit": ("depositBonus",),
 }
 
 
@@ -70,15 +69,14 @@ class LocationService:
                 continue
             seen.add(region_id)
             components: dict[str, float] = {}
-            for upstream, canonical in BONUS_FIELDS.items():
-                number = finite_number(row.get(upstream))
-                if number is None:
-                    partial = True
-                else:
+            for canonical, upstream_keys in BONUS_FIELDS.items():
+                number = next(
+                    (n for key in upstream_keys if (n := finite_number(row.get(key))) is not None),
+                    None,
+                )
+                if number is not None:
                     components[canonical] = number / 100
-            if not include_deposit and any(
-                components.get(key) != 0 for key in ("deposit", "ethic_deposit")
-            ):
+            if not include_deposit and components.get("deposit", 0) != 0:
                 partial = True
                 warnings.append("a region could not be verified as excluding deposit bonuses")
                 continue
@@ -96,6 +94,13 @@ class LocationService:
             )
         if partial:
             warnings.append("some recommendation fields or rows were unavailable or invalid")
+        if not rows:
+            # Observed for every item on 2026-12-07 (game v0.28): the endpoint still answers
+            # but returns no recommendations. An empty list is not a ranking of zero bonuses.
+            warnings.append(
+                "the game returned no recommendations; this does not mean no region gives a "
+                "bonus, and no substitute ranking is inferred"
+            )
         if rows and not regions:
             raise app_errors.upstream_schema_changed(
                 "recommendations contained no usable verified rows",

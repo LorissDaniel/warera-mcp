@@ -6,11 +6,11 @@ from pydantic import Field
 
 from warera_mcp.domain.models import (
     DomainModel,
+    EntityRanking,
     PageInfo,
     RoundSummary,
     ToolResult,
     UtcDateTime,
-    WorkOffer,
 )
 
 
@@ -207,54 +207,168 @@ class GlobalRankingEntry(DomainModel):
 class GlobalRankingResult(ToolResult):
     ranking_type: str
     entity_type: str
-    ranking_id: str | None = None
-    is_global: bool | None = None
+    country_id: str | None = None
     entries: list[GlobalRankingEntry]
     tier_values: dict[str, float] | None = None
-    snapshot_count: int
-    offset: int
-    limit: int
-    has_more: bool
+    reported_total_count: int | None = None
+    ranking_updated_at: UtcDateTime | None = None
+    page: PageInfo | None = None
+    partial: bool = False
 
 
-class WorkOfferResult(ToolResult):
-    offer: WorkOffer
+class ManagerWageRange(DomainModel):
+    """Allowed hourly manager wage range, in money per hour, as the game reports it."""
+
+    min: float | None = None
+    max: float | None = None
+    average: float | None = None
+    source: str | None = None
 
 
-class Worker(DomainModel):
+class ManagerOffer(DomainModel):
+    """One open manager position (v0.27+: the only player job market left)."""
+
     id: str
-    user_id: str | None = None
     company_id: str | None = None
     employer_id: str | None = None
-    wage: float | None = None
-    fidelity: float | None = None
-    joined_at: UtcDateTime | None = None
-    locked_until: UtcDateTime | None = None
-    last_fidelity_increase_at: UtcDateTime | None = None
+    region_id: str | None = None
+    hourly_wage_per_management_point: float | None = None
+    max_hourly_wage: float | None = None
+    minimum_management: int | None = None
     created_at: UtcDateTime | None = None
     updated_at: UtcDateTime | None = None
 
 
-class CompanyWorkers(DomainModel):
+class ManagerMarketResult(ToolResult):
+    wage_range: ManagerWageRange | None = None
+    top_offer_hourly_wage: float | None = None
+    offers: list[ManagerOffer] = Field(default_factory=list)
+    page: PageInfo | None = None
+    partial: bool = False
+
+
+class CompanyManager(DomainModel):
+    """The player hired as a company's manager."""
+
+    id: str
+    user_id: str | None = None
+    company_id: str | None = None
+    employer_id: str | None = None
+    management_level: int | None = None
+    hourly_wage: float | None = None
+    max_hourly_wage: float | None = None
+    hourly_wage_per_management_point: float | None = None
+    production_bonus_fraction: float | None = None
+    accrued_wage: float | None = None
+    unpaid_hours: int | None = None
+    total_earned: float | None = None
+    is_inactive: bool | None = None
+    has_pending_rate_reduction: bool | None = None
+    hired_at: UtcDateTime | None = None
+    locked_until: UtcDateTime | None = None
+    can_end_at: UtcDateTime | None = None
+    last_accrued_at: UtcDateTime | None = None
+
+
+class CompanyManagerResult(ToolResult):
     company_id: str
-    company_name: str | None = None
-    item_code: str | None = None
-    worker_count: int
+    manager: CompanyManager | None = None
+    open_offer: ManagerOffer | None = None
+    partial: bool = False
 
 
-class WorkersResult(ToolResult):
-    scope: str
-    scope_id: str
-    workers: list[Worker]
-    companies: list[CompanyWorkers] = Field(default_factory=list)
-    company_snapshot_count: int | None = None
-    companies_truncated: bool = False
-    snapshot_count: int
-    reported_total_workers_count: int | None = None
+class Party(DomainModel):
+    id: str
+    name: str | None = None
+    description: str | None = None
+    country_id: str | None = None
+    region_id: str | None = None
+    leader_id: str | None = None
+    member_count: int | None = None
+    council_member_ids: list[str] | None = None
+    congress_list_ids: list[str] | None = None
+    created_at: UtcDateTime | None = None
+    updated_at: UtcDateTime | None = None
+
+
+class PartySearchResult(ToolResult):
+    parties: list[Party]
+    page: PageInfo | None = None
+    partial: bool = False
+
+
+class PartyResult(ToolResult):
+    party: Party
+    member_ids: list[str]
     offset: int
     limit: int
     has_more: bool
+
+
+class AllianceMember(DomainModel):
+    country_id: str
+    core_development: float | None = None
+    average_development: float | None = None
+    suspended: bool | None = None
+
+
+class AllianceResult(ToolResult):
+    id: str
+    name: str | None = None
+    leader_id: str | None = None
+    current_development: float | None = None
+    core_development: float | None = None
+    average_development: float | None = None
+    members: list[AllianceMember]
+    rankings: dict[str, EntityRanking] = Field(default_factory=dict)
+    created_at: UtcDateTime | None = None
+    updated_at: UtcDateTime | None = None
+
+
+class ElectionCandidate(DomainModel):
+    user_id: str
+    party_id: str | None = None
+    vote_count: int | None = None
+    is_elected: bool | None = None
+
+
+class ElectionList(DomainModel):
+    party_id: str
+    member_ids: list[str] = Field(default_factory=list)
+    seats: int | None = None
+    registered_at: UtcDateTime | None = None
+
+
+class Election(DomainModel):
+    id: str
+    country_id: str | None = None
+    type: str | None = None
+    status: str | None = None
+    is_active: bool | None = None
+    votes_start_at: UtcDateTime | None = None
+    votes_end_at: UtcDateTime | None = None
+    votes_count: int | None = None
+    elected_count: int | None = None
+    elected_user_ids: list[str] = Field(default_factory=list)
+    candidates: list[ElectionCandidate] = Field(default_factory=list)
+    candidates_truncated: bool = False
+    lists: list[ElectionList] = Field(default_factory=list)
+    votes_by_entity: dict[str, int] = Field(default_factory=dict)
+    created_at: UtcDateTime | None = None
+
+
+class ElectionsResult(ToolResult):
+    elections: list[Election]
+    page: PageInfo | None = None
     partial: bool = False
+
+
+class RankingPositionResult(ToolResult):
+    ranking_type: str
+    entity_type: str
+    entity_id: str
+    entity_entry: GlobalRankingEntry | None = None
+    neighbours: list[GlobalRankingEntry]
 
 
 class Transaction(DomainModel):

@@ -31,7 +31,6 @@ TOPICS = {
     "player": "user",
     "combat": "battle",
     "companies": "company",
-    "workers": "worker",
     "military_units": "mu",
     "upgrades": "upgradesConfig",
     "politics": "election",

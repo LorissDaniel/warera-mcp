@@ -106,7 +106,8 @@ def test_resources_use_only_jwt_and_keep_available_reserved_and_selling_separate
         assert data["expected_sales_proceeds"] == 15
         assert data["partial"] is False
         assert "orders_observed_at" in data
-        assert not any(key in data for key in ("gems", "managers", "__v"))
+        assert data["gems"] == 50
+        assert not any(key in data for key in ("managers", "__v", "estimated_values"))
         assert not any(secret in json.dumps(data) for secret in BOTH.values())
 
     run_mcp(settings, stub, scenario)
@@ -436,3 +437,90 @@ async def test_private_resource_reads_are_never_shared_cached(
         assert [h["cookie"] for h in stub.headers_for(procedure)] == ["jwt=a.b.c", "jwt=d.e.f"]
     finally:
         await client.aclose()
+
+
+def test_empty_recommendations_are_explained_not_ranked(
+    settings: Settings, stub: UpstreamStub
+) -> None:
+    stub.route("company.getRecommendedRegionIdsByItemCode", [])
+
+    async def scenario(session: Any) -> None:
+        result = await session.call_tool(
+            "get_recommended_regions",
+            {"item_code": "iron", "player_context": {"api_key": "wae_test_read_key"}},
+        )
+        assert not result.isError
+        data = result.structuredContent
+        assert data["regions"] == [] and data["partial"] is False
+        assert any("no recommendations" in w for w in data["warnings"])
+
+    run_mcp(settings, stub, scenario)
+
+
+@pytest.mark.parametrize(("locked", "partial"), [(-2.8421709430404007e-13, False), (-5, True)])
+def test_float_residue_in_locked_money_is_zero_not_malformed(
+    settings: Settings, stub: UpstreamStub, locked: float, partial: bool
+) -> None:
+    seed_resources(stub)
+    stub.route(
+        INVENTORY,
+        {
+            "_id": "i1",
+            "user": "u1",
+            "money": 120,
+            "items": {"basics": {"iron": 40}},
+            "market": {"basics": {"iron": 0}, "lockedMoney": locked},
+        },
+    )
+
+    async def scenario(session: Any) -> None:
+        result = await session.call_tool(
+            "get_player_resources",
+            {"user_id": "u1", "include_orders": False, "player_context": BOTH},
+        )
+        assert result.isError is False
+        assert result.structuredContent["partial"] is partial
+
+    run_mcp(settings, stub, scenario)
+
+
+def test_resources_report_gems_and_game_valuation(settings: Settings, stub: UpstreamStub) -> None:
+    seed_resources(stub)
+    stub.route(
+        INVENTORY,
+        {
+            "_id": "i1",
+            "user": "u1",
+            "money": 120,
+            "items": {"basics": {"iron": 40}},
+            "market": {"basics": {"iron": 0}, "lockedMoney": 0},
+            "gems": 100,
+            "estimatedValues": {
+                "money": 120.5,
+                "basicItems": 44.7,
+                "weapons": 3.1,
+                "equipments": 31.5,
+                "total": 199.8,
+                "unknownFutureKey": 9,
+            },
+        },
+    )
+
+    async def scenario(session: Any) -> None:
+        result = await session.call_tool(
+            "get_player_resources",
+            {"user_id": "u1", "include_orders": False, "player_context": BOTH},
+        )
+        data = result.structuredContent
+        assert data["gems"] == 100
+        assert data["estimated_values"] == {
+            "money": 120.5,
+            "basic_items": 44.7,
+            "weapons": 3.1,
+            "equipments": 31.5,
+            "total": 199.8,
+        }
+        assert any("not cash" in w for w in data["warnings"])
+        assert data["partial"] is False
+
+    run_mcp(settings, stub, scenario)

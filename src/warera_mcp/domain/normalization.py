@@ -29,7 +29,6 @@ from warera_mcp.domain.models import (
     CompanyDetail,
     CompanySummary,
     CountryFacts,
-    Deposit,
     EntityRanking,
     EventSummary,
     OrderBookDepth,
@@ -41,8 +40,6 @@ from warera_mcp.domain.models import (
     RegionDetail,
     RegionSummary,
     RoundSummary,
-    WageStats,
-    WorkOffer,
 )
 from warera_mcp.warera.schemas import (
     MAX_CURSOR_LENGTH,
@@ -466,11 +463,10 @@ def normalize_company_summary(payload: object, *, default_id: str | None = None)
 
 
 #: Mapping of upstream production-bonus component keys to canonical names.
+#: v0.27 removed the ethic components and renamed ``strategicBonus``.
 BONUS_COMPONENTS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("strategic", ("strategicBonus",)),
+    ("strategic", ("strategicResourcesBonus", "strategicBonus")),
     ("deposit", ("depositBonus",)),
-    ("ethic_specialization", ("ethicSpecializationBonus",)),
-    ("ethic_deposit", ("ethicDepositBonus",)),
 )
 
 
@@ -505,22 +501,24 @@ def normalize_country(
     if country_id is None:
         warnings.append("country id was missing from the upstream record")
     taxes = _numeric_map(record, "taxes", "taxRates")
+    unrest = record.child("unrest")
     facts = CountryFacts(
         id=country_id or "",
         name=_text(record, "name"),
         code=_text(record, "code", "countryCode"),
-        population=_integer(record, "population"),
-        development=_number(record, "development"),
+        population=_integer(record, "currentPopulation", "population"),
+        development=_number(record, "currentDevelopment", "development"),
+        core_development=_number(record, "coreDevelopment"),
+        average_development=_number(record, "averageDevelopment"),
+        government_type=_text(record, "govType"),
+        ruling_party_id=_ident(record, "rulingParty"),
         taxes=taxes,
-        specialized_item=_text(
-            record,
-            "specializedItem",
-            "specializedItemCode",
-            "specialization",
-            "specializedResource",
-        ),
+        daily_income=_numeric_map(record, "income"),
+        unrest_bar=_number(unrest, "bar") if unrest else None,
+        unrest_bar_max=_number(unrest, "barMax") if unrest else None,
         wars_with=_id_list(record, "warsWith", "wars_with"),
         allies=_id_list(record, "allies"),
+        defensive_pacts=_id_list(record, "defensivePacts"),
         alliance_id=_ident(record, "allianceId", "alliance"),
         enemy=_ident(record, "enemy"),
     )
@@ -537,6 +535,7 @@ def normalize_region_summary(payload: object) -> RegionSummary:
         development=_number(record, "development"),
         climate=_text(record, "climate"),
         biome=_text(record, "biome"),
+        strategic_resource=_text(record, "strategicResource"),
     )
 
 
@@ -552,20 +551,6 @@ def normalize_region_detail(
     if region_id is None:
         warnings.append("region id was missing from the upstream record")
 
-    deposit: Deposit | None = None
-    deposit_record = record.child("deposit")
-    if deposit_record is not None:
-        deposit = Deposit(
-            type=_text(deposit_record, "type"),
-            bonus_fraction=percent_points_to_fraction(
-                _pick(deposit_record, "bonusPercent", "bonus")
-            ),
-            starts_at=_timestamp(deposit_record, "startsAt", "starts_at"),
-            ends_at=_timestamp(deposit_record, "endsAt", "ends_at"),
-        )
-        if deposit.bonus_fraction is None:
-            warnings.append("region deposit bonusPercent was absent or non-numeric")
-
     detail = RegionDetail(
         id=region_id or "",
         name=_text(record, "name"),
@@ -573,9 +558,17 @@ def normalize_region_detail(
         is_capital=_flag(record, "isCapital", "capital"),
         climate=_text(record, "climate"),
         biome=_text(record, "biome"),
+        initial_country_id=_ident(record, "initialCountry"),
+        is_linked_to_capital=_flag(record, "isLinkedToCapital"),
         population=_integer(record, "population"),
+        current_population=_integer(record, "currentPopulation"),
+        residents=_integer(record, "residents"),
         development=_number(record, "development"),
-        deposit=deposit,
+        base_development=_number(record, "baseDevelopment"),
+        daily_income=_numeric_map(record, "income"),
+        strategic_resource=_text(record, "strategicResource"),
+        company_count=_integer(record, "companyCount"),
+        employee_count=_integer(record, "employeeCount"),
         neighbors=_id_list(record, "neighbors", "neighbours"),
         upgrades=_numeric_map(record, "upgrades", "activeUpgradeLevels"),
     )
@@ -657,67 +650,6 @@ def compute_depth(levels: list[OrderBookLevel], target_quantity: float) -> Order
     if filled <= 0:
         return None
     return OrderBookDepth(quantity=filled, estimated_vwap=notional / filled)
-
-
-# ----------------------------------------------------------------------------- work
-def _normalize_wage_value(record: Record, *keys: str) -> float | None:
-    for key in keys:
-        if not record.has(key):
-            continue
-        raw = record.raw(key)
-        number = coerce_float(raw)
-        if number is not None:
-            return number
-        nested = as_mapping(raw)
-        if nested is not None:
-            inner = coerce_float(nested.get("wageAfterTax"))
-            if inner is None:
-                inner = coerce_float(nested.get("wage"))
-            if inner is not None:
-                return inner
-    return None
-
-
-def normalize_wage_stats(payload: object) -> WageStats:
-    """Normalize ``workOffer.getWageStats`` gross/net-agnostic benchmarks."""
-    record = record_of(payload, "$.wage_stats")
-    allowed = record.child("allowedRange") or record.child("range")
-    top_eligible = _child_records(record, "topEligibleOffers")
-    offers: list[float] = []
-    for child in top_eligible:
-        value = _normalize_wage_value(child, "wage", "wageAfterTax")
-        if value is not None:
-            offers.append(value)
-    return WageStats(
-        min=_number(allowed, "min") if allowed else None,
-        max=_number(allowed, "max") if allowed else None,
-        average=_number(allowed, "average", "avg") if allowed else None,
-        top_offer=_normalize_wage_value(record, "topOffer"),
-        top_eligible_offer=_normalize_wage_value(record, "topEligibleOffer"),
-        top_eligible_offers=offers or None,
-    )
-
-
-def normalize_work_offer(payload: object) -> WorkOffer:
-    """Normalize one ``workOffer.getWorkOffersPaginated`` row."""
-    record = record_of(payload, "$.work_offer")
-    return WorkOffer(
-        id=_ident(record, "_id", "id"),
-        user_id=_ident(record, "user", "userId"),
-        initial_quantity=_number(record, "initialQuantity"),
-        created_at=record.timestamp("createdAt"),
-        updated_at=record.timestamp("updatedAt"),
-        company_id=_ident(record, "company", "companyId"),
-        region_id=_ident(record, "region", "regionId"),
-        quantity=_number(record, "quantity"),
-        wage=_number(record, "wage"),
-        wage_after_tax=_number(record, "wageAfterTax", "wage_after_tax"),
-        minimum_energy=record.num("minEnergy"),
-        minimum_production=record.num("minProduction"),
-        minimum_level=record.num("minLevel"),
-        citizenship=_text(record, "citizenship"),
-        text=sanitize_external_text(_pick(record, "text", "description")),
-    )
 
 
 # -------------------------------------------------------------------------- battles
@@ -1023,8 +955,6 @@ __all__ = [
     "normalize_production_bonus",
     "normalize_region_detail",
     "normalize_region_summary",
-    "normalize_wage_stats",
-    "normalize_work_offer",
     "page_info",
     "percent_points_to_fraction",
     "sanitize_external_text",

@@ -45,9 +45,6 @@ def tool_calls() -> list[tuple[str, dict[str, Any]]]:
         ),
         ("search_mercenary_auctions", {"include_bids": True}),
         ("get_country_government", {"country_id": args("government.getByCountryId")["countryId"]}),
-        ("get_work_offer", {"work_offer_id": args("workOffer.getById")["workOfferId"]}),
-        ("get_work_offer", {"company_id": args("workOffer.getWorkOfferByCompanyId")["companyId"]}),
-        ("get_workers", {"company_id": args("worker.getWorkers")["companyId"]}),
         ("search_transactions", {"military_unit_id": "mu1"}),
     ]
 
@@ -66,11 +63,7 @@ def test_new_tool_reads_verified_shape(
 
     run_mcp(settings, stub, scenario)
     assert stub.methods == {"GET"}
-    public = set(stub.procedures()) - {
-        "worker.getWorkers",
-        "worker.getTotalWorkersCount",
-        "transaction.getPaginatedTransactions",
-    }
+    public = set(stub.procedures()) - {"transaction.getPaginatedTransactions"}
     for procedure in public:
         assert all(
             "x-api-key" not in h and "authorization" not in h for h in stub.headers_for(procedure)
@@ -240,7 +233,7 @@ def test_government_local_pages_do_not_drop_office_holders(
 
 @pytest.mark.parametrize(
     ("tool", "args"),
-    [("get_workers", {"user_id": "u1"}), ("search_transactions", {"user_id": "u1"})],
+    [("search_transactions", {"user_id": "u1"})],
 )
 def test_api_key_is_required_before_network(
     settings: Settings, stub: UpstreamStub, tool: str, args: dict[str, Any]
@@ -298,39 +291,13 @@ def test_transactions_filters_cursor_and_keys_are_isolated(
     assert stub.inputs("transaction.getPaginatedTransactions") == [expected, expected]
 
 
-def test_user_workers_empty_is_known_zero_and_count_failure_is_partial(
-    settings: Settings, stub: UpstreamStub
-) -> None:
-    stub.route(
-        "worker.getWorkers",
-        {
-            "type": "user",
-            "workersPerCompany": [{"company": {"_id": "c1", "name": "Factory"}, "workers": []}],
-        },
-    )
-    stub.route("worker.getTotalWorkersCount", 0)
-
-    async def scenario(session: Any) -> None:
-        first = await session.call_tool("get_workers", {"user_id": "u1"})
-        assert first.structuredContent["reported_total_workers_count"] == 0
-        assert first.structuredContent["snapshot_count"] == 0
-        assert first.structuredContent["companies"][0]["worker_count"] == 0
-        stub.route_status("worker.getTotalWorkersCount", 503)
-        second = await session.call_tool("get_workers", {"user_id": "u1"})
-        assert second.structuredContent["partial"] is True
-        assert "reported_total_workers_count" not in second.structuredContent
-
-    run_mcp(settings, stub, scenario)
-    assert len(stub.calls("worker.getWorkers")) == 2
-
-
 @pytest.mark.parametrize(
     ("tool", "args"),
     [
-        ("get_work_offer", {}),
-        ("get_work_offer", {"work_offer_id": "w1", "company_id": "c1"}),
-        ("get_workers", {}),
-        ("get_workers", {"user_id": "u1", "company_id": "c1"}),
+        ("get_elections", {}),
+        ("get_elections", {"country_id": "c1", "party_id": "p1"}),
+        ("get_ranking_position", {"ranking_type": "unknown", "entity_id": "u1"}),
+        ("get_ranking_position", {"ranking_type": "userDamages"}),
         ("get_round_hits", {"round_id": "r1", "side": "merged"}),
         ("get_battle_orders", {"battle_id": "b1", "side": "both"}),
         ("get_company_upgrades", {"company_id": "c1", "upgrade_types": ["bunker"]}),
@@ -364,16 +331,12 @@ def test_malformed_identity_produces_schema_error_not_internal_error(
     run_mcp(settings, stub, scenario)
 
 
-def test_rankings_keep_entity_links_and_tier_thresholds(
+def test_rankings_page_with_cursor_and_keep_entity_links(
     settings: Settings, stub: UpstreamStub
 ) -> None:
     stub.route(
-        "ranking.getRanking",
+        "ranking.getRankingPage",
         {
-            "_id": "rank1",
-            "type": "userDamages",
-            "isGlobal": True,
-            "tierValues": {"gold": 100},
             "items": [
                 {
                     "user": "u1",
@@ -383,8 +346,14 @@ def test_rankings_keep_entity_links_and_tier_thresholds(
                     "rank": 1,
                     "tier": "bronze",
                 },
-                {"user": "u2", "value": 0, "rank": 2},
             ],
+            "nextCursor": "next-1",
+            "ranking": {
+                "type": "userDamages",
+                "tierValues": {"gold": 100},
+                "count": 26583,
+                "updatedAt": "2026-12-07T18:01:09.157Z",
+            },
         },
     )
 
@@ -392,19 +361,47 @@ def test_rankings_keep_entity_links_and_tier_thresholds(
         first = await session.call_tool(
             "get_global_ranking", {"ranking_type": "userDamages", "limit": 1}
         )
-        assert (
-            first.structuredContent["snapshot_count"] == 2
-            and first.structuredContent["has_more"] is True
+        data = first.structuredContent
+        assert data["reported_total_count"] == 26583
+        assert data["page"] == {"next_cursor": "next-1", "has_more": True}
+        assert data["tier_values"] == {"gold": 100}
+        assert data["entries"][0]["military_unit_id"] == "m1"
+        await session.call_tool(
+            "get_global_ranking",
+            {"ranking_type": "userDamages", "limit": 1, "cursor": "next-1", "country_id": "c1"},
         )
-        assert first.structuredContent["tier_values"] == {"gold": 100}
-        assert first.structuredContent["entries"][0]["military_unit_id"] == "m1"
-        second = await session.call_tool(
-            "get_global_ranking", {"ranking_type": "userDamages", "limit": 1, "offset": 1}
-        )
-        assert second.structuredContent["entries"][0]["value"] == 0
 
     run_mcp(settings, stub, scenario)
-    assert len(stub.calls("ranking.getRanking")) == 1
+    assert stub.inputs("ranking.getRankingPage") == [
+        {"rankingType": "userDamages", "limit": 1},
+        {"rankingType": "userDamages", "limit": 1, "cursor": "next-1", "countryId": "c1"},
+    ]
+
+
+def test_ranking_position_separates_entity_from_neighbours(
+    settings: Settings, stub: UpstreamStub
+) -> None:
+    rows = [
+        {"country": "c0", "value": 190, "rank": 49},
+        {"country": "c1", "value": 185, "rank": 50, "tier": "gold"},
+        {"country": "c2", "value": 182, "rank": 51},
+    ]
+    stub.route("ranking.getRankingAround", rows)
+
+    async def scenario(session: Any) -> None:
+        found = await session.call_tool(
+            "get_ranking_position", {"ranking_type": "countryDevelopment", "entity_id": "c1"}
+        )
+        assert found.structuredContent["entity_entry"]["rank"] == 50
+        assert [n["entity_id"] for n in found.structuredContent["neighbours"]] == ["c0", "c2"]
+        stub.route("ranking.getRankingAround", [])
+        missing = await session.call_tool(
+            "get_ranking_position", {"ranking_type": "countryDevelopment", "entity_id": "c9"}
+        )
+        assert "entity_entry" not in missing.structuredContent
+        assert missing.structuredContent["warnings"]
+
+    run_mcp(settings, stub, scenario)
 
 
 def test_auction_bid_bounds_round_links_and_filters(settings: Settings, stub: UpstreamStub) -> None:
@@ -536,3 +533,35 @@ def test_search_entity_groups_unknown_empty_and_local_pages(
 
     run_mcp(settings, stub, scenario)
     assert len(stub.calls("search.searchAnything")) == 1
+
+
+#: Live v0.28 envelope for an entity that never bought the upgrade (captured 2026-12-07).
+UPGRADE_NOT_FOUND = {
+    "error": {
+        "json": {
+            "message": "Upgrades not found",
+            "code": -32004,
+            "data": {
+                "code": "NOT_FOUND",
+                "httpStatus": 404,
+                "path": "upgrade.getUpgradeByTypeAndEntity",
+            },
+        }
+    }
+}
+
+
+def test_not_found_upgrade_is_absent_not_unavailable(
+    settings: Settings, stub: UpstreamStub
+) -> None:
+    stub.route_envelope("upgrade.getUpgradeByTypeAndEntity", UPGRADE_NOT_FOUND, status=404)
+
+    async def scenario(session: Any) -> None:
+        result = await session.call_tool("get_region_upgrades", {"region_id": "r1"})
+        assert not result.isError
+        data = result.structuredContent
+        assert data["upgrades"] == [] and data["unavailable_upgrade_types"] == []
+        assert sorted(data["absent_upgrade_types"]) == ["base", "bunker", "pacificationCenter"]
+        assert data["partial"] is False
+
+    run_mcp(settings, stub, scenario)

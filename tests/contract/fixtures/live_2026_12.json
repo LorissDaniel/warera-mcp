@@ -1,0 +1,824 @@
+{
+  "version": 1,
+  "provenance": "live-capture",
+  "note": "Anonymized live GET captures from api2.warera.io on 2026-12-07 (game v0.28.6-beta). IDs, names and descriptions replaced; values and shapes kept.",
+  "entries": [
+    {
+      "procedure": "managerOffer.getManyPaginated",
+      "auth": "PUBLIC",
+      "input": {
+        "limit": 3
+      },
+      "data": {
+        "items": [
+          {
+            "_id": "anon-1",
+            "company": "anon-2",
+            "user": "anon-3",
+            "region": "anon-4",
+            "rateManagement": 0.0191003181,
+            "maxHourlyWage": 0.210103,
+            "minManagement": 9,
+            "createdAt": "2026-12-07T17:55:28.233Z",
+            "updatedAt": "2026-12-07T17:56:42.705Z",
+            "__v": 0
+          },
+          {
+            "_id": "anon-5",
+            "company": "anon-6",
+            "user": "anon-7",
+            "region": "anon-8",
+            "rateManagement": 0.0191001,
+            "maxHourlyWage": 0.210101,
+            "minManagement": 10,
+            "createdAt": "2026-12-07T17:04:00.841Z",
+            "updatedAt": "2026-12-07T17:05:49.816Z",
+            "__v": 0
+          },
+          {
+            "_id": "anon-9",
+            "company": "anon-10",
+            "user": "anon-11",
+            "region": "anon-12",
+            "rateManagement": 0.0191,
+            "maxHourlyWage": 0.2101,
+            "minManagement": 1,
+            "createdAt": "2026-12-07T18:10:31.330Z",
+            "updatedAt": "2026-12-07T18:10:31.330Z",
+            "__v": 0
+          }
+        ],
+        "nextCursor": "cursor-anon-1"
+      }
+    },
+    {
+      "procedure": "managerOffer.getWageStats",
+      "auth": "PUBLIC",
+      "input": {},
+      "data": {
+        "allowedRange": {
+          "min": 0.140069,
+          "max": 0.210103,
+          "average": 0.175086,
+          "source": "market"
+        },
+        "topOffer": 0.210103,
+        "topEligibleOffer": null
+      }
+    },
+    {
+      "procedure": "managerOffer.getByCompanyId",
+      "auth": "PUBLIC",
+      "input": {
+        "companyId": "anon-2"
+      },
+      "data": {
+        "_id": "anon-1",
+        "company": "anon-2",
+        "user": "anon-3",
+        "region": "anon-4",
+        "rateManagement": 0.0191003181,
+        "maxHourlyWage": 0.210103,
+        "minManagement": 9,
+        "createdAt": "2026-12-07T17:55:28.233Z",
+        "updatedAt": "2026-12-07T17:56:42.705Z",
+        "__v": 0
+      }
+    },
+    {
+      "procedure": "manager.getByCompanyId",
+      "auth": "PUBLIC",
+      "input": {
+        "companyId": "anon-15"
+      },
+      "data": {
+        "_id": "anon-13",
+        "user": "anon-14",
+        "company": "anon-15",
+        "employer": "anon-16",
+        "rateManagement": 0.012734,
+        "maxHourlyWage": 0.140074,
+        "accrued": 0.9575120000000006,
+        "unpaidHours": 0,
+        "totalEarned": 8.274305,
+        "hiredAt": "2026-10-27T16:43:19.996Z",
+        "lockedUntil": "2026-10-28T16:43:19.996Z",
+        "createdAt": "2026-10-27T16:43:19.997Z",
+        "updatedAt": "2026-12-07T18:03:38.123Z",
+        "__v": 0,
+        "lastAccruedAt": "2026-12-07T18:03:38.123Z",
+        "managementLevel": 0,
+        "isInactive": false,
+        "hourlyWage": 0.012734,
+        "productionBonusPercent": 2,
+        "canEndAt": "2026-10-28T16:43:19.996Z",
+        "hasPendingRateReduction": false
+      }
+    },
+    {
+      "procedure": "party.getManyPaginated",
+      "auth": "PUBLIC",
+      "input": {
+        "limit": 2,
+        "countryId": "anon-18"
+      },
+      "data": {
+        "items": [
+          {
+            "_id": "anon-17",
+            "name": "Anonymized name",
+            "description": "Anonymized description",
+            "country": "anon-18",
+            "region": "anon-8",
+            "leader": "anon-19",
+            "councilMembers": [
+              "anon-19"
+            ],
+            "members": [
+              "anon-19",
+              "anon-20",
+              "anon-21",
+              "anon-22"
+            ],
+            "createdAt": "2026-02-13T15:37:33.237Z",
+            "updatedAt": "2026-12-04T19:02:13.298Z",
+            "__v": 0,
+            "congressList": [
+              "anon-19",
+              "anon-20",
+              "anon-22",
+              "anon-21"
+            ],
+            "congressListUpdatedAt": "2026-12-04T19:02:13.298Z",
+            "congressListUpdatedBy": "anon-19"
+          },
+          {
+            "_id": "anon-23",
+            "name": "Anonymized name",
+            "description": "Anonymized description",
+            "country": "anon-18",
+            "region": "anon-24",
+            "leader": "anon-25",
+            "councilMembers": [],
+            "members": [
+              "anon-25"
+            ],
+            "createdAt": "2026-02-12T14:42:21.761Z",
+            "updatedAt": "2026-11-27T00:01:34.637Z",
+            "__v": 0
+          }
+        ],
+        "nextCursor": "cursor-anon-1"
+      }
+    },
+    {
+      "procedure": "party.getById",
+      "auth": "PUBLIC",
+      "input": {
+        "partyId": "anon-17"
+      },
+      "data": {
+        "_id": "anon-17",
+        "name": "Anonymized name",
+        "description": "Anonymized description",
+        "country": "anon-18",
+        "region": "anon-8",
+        "leader": "anon-19",
+        "councilMembers": [
+          "anon-19"
+        ],
+        "members": [
+          "anon-19",
+          "anon-20",
+          "anon-21",
+          "anon-22"
+        ],
+        "createdAt": "2026-02-13T15:37:33.237Z",
+        "updatedAt": "2026-12-04T19:02:13.298Z",
+        "__v": 0,
+        "congressList": [
+          "anon-19",
+          "anon-20",
+          "anon-22",
+          "anon-21"
+        ],
+        "congressListUpdatedAt": "2026-12-04T19:02:13.298Z",
+        "congressListUpdatedBy": "anon-19"
+      }
+    },
+    {
+      "procedure": "alliance.getById",
+      "auth": "PUBLIC",
+      "input": {
+        "allianceId": "anon-26"
+      },
+      "data": {
+        "_id": "anon-26",
+        "name": "Anonymized name",
+        "scheme": "emerald",
+        "mapAccent": "normal",
+        "leader": "anon-27",
+        "memberCountries": [
+          {
+            "country": "anon-28",
+            "coreDevelopment": 413.61,
+            "averageDevelopment": 437.89,
+            "suspended": false
+          },
+          {
+            "country": "anon-29",
+            "coreDevelopment": 48.85,
+            "averageDevelopment": 48.85,
+            "suspended": false
+          },
+          {
+            "country": "anon-30",
+            "coreDevelopment": 29.1,
+            "averageDevelopment": 29.1,
+            "suspended": false
+          },
+          {
+            "country": "anon-31",
+            "coreDevelopment": 100.11,
+            "averageDevelopment": 100.09,
+            "suspended": false
+          },
+          {
+            "country": "anon-32",
+            "coreDevelopment": 280.02,
+            "averageDevelopment": 229.12,
+            "suspended": false
+          },
+          {
+            "country": "anon-33",
+            "coreDevelopment": 77.93,
+            "averageDevelopment": 77.94,
+            "suspended": false
+          },
+          {
+            "country": "anon-34",
+            "coreDevelopment": 52.3,
+            "averageDevelopment": 52.31,
+            "suspended": false
+          },
+          {
+            "country": "anon-35",
+            "coreDevelopment": 357.72,
+            "averageDevelopment": 384.8,
+            "suspended": false
+          },
+          {
+            "country": "anon-36",
+            "coreDevelopment": 61.86,
+            "averageDevelopment": 61.86,
+            "suspended": false
+          },
+          {
+            "country": "anon-37",
+            "coreDevelopment": 73.93,
+            "averageDevelopment": 55.45,
+            "suspended": false
+          },
+          {
+            "country": "anon-38",
+            "coreDevelopment": 164.07,
+            "averageDevelopment": 181.39,
+            "suspended": false
+          },
+          {
+            "country": "anon-39",
+            "coreDevelopment": 131.11,
+            "averageDevelopment": 118,
+            "suspended": false
+          },
+          {
+            "country": "anon-40",
+            "coreDevelopment": 57.49,
+            "averageDevelopment": 120.14,
+            "suspended": false
+          },
+          {
+            "country": "anon-41",
+            "coreDevelopment": 238.17,
+            "averageDevelopment": 238.16,
+            "suspended": false
+          },
+          {
+            "country": "anon-42",
+            "coreDevelopment": 246.07,
+            "averageDevelopment": 266.38,
+            "suspended": false
+          }
+        ],
+        "currentDevelopment": 2470.61,
+        "coreDevelopment": 2332.34,
+        "averageDevelopment": 2401.48,
+        "createdAt": "2026-08-29T22:27:52.056Z",
+        "updatedAt": "2026-12-07T18:02:06.734Z",
+        "__v": 0,
+        "rankings": {
+          "allianceInitialDevelopment": {
+            "value": 2332.34,
+            "rank": 9,
+            "tier": "bronze"
+          },
+          "allianceDevelopment": {
+            "value": 2470.61,
+            "rank": 5,
+            "tier": "silver"
+          },
+          "allianceWeeklyDamages": {
+            "value": 242280748,
+            "rank": 8,
+            "tier": "bronze"
+          },
+          "allianceDamages": {
+            "value": 32971847031,
+            "rank": 8,
+            "tier": "bronze"
+          },
+          "alliancePopulation": {
+            "value": 776,
+            "rank": 8,
+            "tier": "bronze"
+          },
+          "allianceWeeklyDamagesPerCitizen": {
+            "value": 312217.4587628866,
+            "rank": 7,
+            "tier": "bronze"
+          }
+        }
+      }
+    },
+    {
+      "procedure": "election.getElections",
+      "auth": "PUBLIC",
+      "input": {
+        "countryId": "anon-18",
+        "limit": 2
+      },
+      "data": {
+        "items": [
+          {
+            "_id": "anon-43",
+            "country": "anon-18",
+            "electedCandidates": [
+              "anon-44",
+              "anon-19",
+              "anon-20",
+              "anon-22",
+              "anon-21"
+            ],
+            "isActive": false,
+            "type": "congressList",
+            "candidates": [
+              {
+                "user": "anon-44",
+                "voteCount": 0,
+                "isElected": true,
+                "party": "anon-45"
+              },
+              {
+                "user": "anon-19",
+                "voteCount": 0,
+                "isElected": true,
+                "party": "anon-17"
+              },
+              {
+                "user": "anon-20",
+                "voteCount": 0,
+                "isElected": true,
+                "party": "anon-17"
+              },
+              {
+                "user": "anon-22",
+                "voteCount": 0,
+                "isElected": true,
+                "party": "anon-17"
+              },
+              {
+                "user": "anon-21",
+                "voteCount": 0,
+                "isElected": true,
+                "party": "anon-17"
+              }
+            ],
+            "votesStartAt": "2026-12-06T00:00:06.144Z",
+            "votesEndAt": "2026-12-07T00:00:06.144Z",
+            "votesCount": 7,
+            "electedCount": 5,
+            "createdAt": "2026-12-05T00:00:04.929Z",
+            "status": "finished",
+            "lists": [
+              {
+                "party": "anon-45",
+                "registeredAt": "2026-12-05T00:32:06.311Z",
+                "registeredBy": "anon-44",
+                "members": [
+                  "anon-44"
+                ],
+                "seats": 1
+              },
+              {
+                "party": "anon-17",
+                "registeredAt": "2026-12-05T08:40:19.900Z",
+                "registeredBy": "anon-19",
+                "members": [
+                  "anon-19",
+                  "anon-20",
+                  "anon-22",
+                  "anon-21"
+                ],
+                "seats": 4
+              }
+            ],
+            "__v": 0,
+            "votes": {
+              "anon-17": 4,
+              "anon-45": 3
+            }
+          },
+          {
+            "_id": "anon-46",
+            "country": "anon-18",
+            "electedCandidates": [],
+            "isActive": false,
+            "type": "president",
+            "candidates": [
+              {
+                "user": "anon-44",
+                "voteCount": 0,
+                "isElected": true,
+                "party": "anon-45"
+              }
+            ],
+            "votesStartAt": "2026-12-02T00:00:06.820Z",
+            "votesEndAt": "2026-12-03T00:00:06.820Z",
+            "votesCount": 6,
+            "electedCount": 1,
+            "createdAt": "2026-12-01T00:00:06.214Z",
+            "status": "finished",
+            "lists": [],
+            "__v": 0,
+            "votes": {
+              "anon-44": 6
+            }
+          }
+        ],
+        "nextCursor": "cursor-anon-1"
+      }
+    },
+    {
+      "procedure": "ranking.getRankingPage",
+      "auth": "PUBLIC",
+      "input": {
+        "rankingType": "userDamages",
+        "limit": 3
+      },
+      "data": {
+        "items": [
+          {
+            "_id": "anon-47",
+            "type": "userDamages",
+            "user": "anon-48",
+            "value": 906006905,
+            "rank": 1,
+            "tier": "master",
+            "country": "anon-49",
+            "mu": "anon-50"
+          },
+          {
+            "_id": "anon-51",
+            "type": "userDamages",
+            "user": "anon-52",
+            "value": 863924096,
+            "rank": 2,
+            "tier": "master",
+            "country": "anon-53",
+            "mu": "anon-54"
+          },
+          {
+            "_id": "anon-55",
+            "type": "userDamages",
+            "user": "anon-56",
+            "value": 729450422,
+            "rank": 3,
+            "tier": "master",
+            "country": "anon-57",
+            "mu": "anon-58"
+          }
+        ],
+        "nextCursor": "cursor-anon-1",
+        "ranking": {
+          "type": "userDamages",
+          "tierValues": {
+            "bronze": 23,
+            "silver": 56237,
+            "gold": 992448,
+            "platinum": 48296368,
+            "diamond": 175181236,
+            "master": 314887040
+          },
+          "count": 26583,
+          "updatedAt": "2026-12-07T18:01:09.157Z"
+        }
+      }
+    },
+    {
+      "procedure": "ranking.getRankingAround",
+      "auth": "PUBLIC",
+      "input": {
+        "rankingType": "countryDevelopment",
+        "entityId": "anon-40"
+      },
+      "data": [
+        {
+          "_id": "anon-59",
+          "type": "countryDevelopment",
+          "country": "anon-60",
+          "value": 184.95,
+          "rank": 50,
+          "tier": "gold"
+        },
+        {
+          "_id": "anon-61",
+          "type": "countryDevelopment",
+          "country": "anon-40",
+          "value": 182.79999999999998,
+          "rank": 51,
+          "tier": "gold"
+        },
+        {
+          "_id": "anon-62",
+          "type": "countryDevelopment",
+          "country": "anon-32",
+          "value": 178.22,
+          "rank": 52,
+          "tier": "gold"
+        }
+      ]
+    },
+    {
+      "procedure": "company.getProductionBonus",
+      "auth": "PUBLIC",
+      "input": {
+        "companyId": "anon-15"
+      },
+      "data": {
+        "depositBonus": 0,
+        "total": 0,
+        "strategicResourcesBonus": 0
+      }
+    },
+    {
+      "procedure": "country.getCountryById",
+      "auth": "PUBLIC",
+      "input": {
+        "countryId": "anon-18"
+      },
+      "data": {
+        "_id": "anon-18",
+        "name": "Anonymized name",
+        "code": "bo",
+        "money": 105.05249999999995,
+        "orgs": [
+          "anon-63"
+        ],
+        "taxes": {
+          "income": 16.4,
+          "market": 0,
+          "manager": 0
+        },
+        "allies": [
+          "anon-64",
+          "anon-65",
+          "anon-66",
+          "anon-67",
+          "anon-68",
+          "anon-69",
+          "anon-70",
+          "anon-71",
+          "anon-72",
+          "anon-73",
+          "anon-74",
+          "anon-75",
+          "anon-76",
+          "anon-77",
+          "anon-78",
+          "anon-57"
+        ],
+        "warsWith": [
+          "anon-32",
+          "anon-79",
+          "anon-80",
+          "anon-81",
+          "anon-82"
+        ],
+        "scheme": "violet",
+        "mapAccent": "dark",
+        "__v": 353,
+        "strategicResources": {
+          "resources": {}
+        },
+        "rankings": {
+          "weeklyCountryDamages": {
+            "value": 4483169,
+            "rank": 143,
+            "tier": "bronze"
+          },
+          "weeklyCountryDamagesPerCitizen": {
+            "value": 344859.1538461539,
+            "rank": 112,
+            "tier": "bronze"
+          },
+          "countryDamages": {
+            "value": 4366729854,
+            "rank": 58,
+            "tier": "gold"
+          },
+          "countryRegionDiff": {
+            "value": -4,
+            "rank": 154,
+            "tier": "bronze"
+          },
+          "countryDevelopment": {
+            "value": 0,
+            "rank": 143,
+            "tier": "bronze"
+          },
+          "countryWealth": {
+            "value": 46249.34128165219,
+            "rank": 21,
+            "tier": "platinum"
+          },
+          "countryActivePopulation": {
+            "value": 13,
+            "rank": 142,
+            "tier": "bronze"
+          },
+          "countryBounty": {
+            "value": 237361.4514225912,
+            "rank": 25,
+            "tier": "platinum"
+          }
+        },
+        "updatedAt": "2026-12-07T18:05:43.702Z",
+        "unrest": {
+          "bar": 60,
+          "barMax": 887,
+          "lastContributionAt": "2026-12-01T05:03:29.083Z"
+        },
+        "enemy": "anon-77",
+        "nonAggressionUntil": {
+          "anon-83": "2026-05-22T16:26:20.230Z",
+          "anon-84": "2026-05-22T18:49:29.793Z",
+          "anon-77": "2026-06-10T22:12:12.557Z",
+          "anon-85": "2026-06-05T20:02:21.262Z",
+          "anon-78": "2026-05-23T13:55:21.726Z",
+          "anon-86": "2026-05-24T20:20:29.349Z",
+          "anon-70": "2026-05-25T04:13:32.339Z",
+          "anon-69": "2026-05-25T12:30:40.882Z",
+          "anon-87": "2026-05-25T18:34:51.789Z",
+          "anon-88": "2026-05-30T18:29:51.692Z",
+          "anon-89": "2026-05-26T19:44:54.088Z",
+          "anon-90": "2026-05-26T21:40:21.553Z",
+          "anon-91": "2026-05-26T21:57:25.555Z",
+          "anon-92": "2026-05-29T04:48:48.363Z",
+          "anon-93": "2026-05-29T14:02:08.730Z",
+          "anon-94": "2026-05-29T14:02:10.926Z",
+          "anon-95": "2026-05-29T20:02:14.177Z",
+          "anon-96": "2026-05-29T21:50:04.626Z",
+          "anon-97": "2026-05-30T11:26:34.668Z",
+          "anon-98": "2026-06-01T18:00:42.977Z",
+          "anon-99": "2026-06-03T09:03:24.536Z",
+          "anon-100": "2026-06-04T08:22:48.428Z",
+          "anon-101": "2026-06-04T10:42:22.990Z",
+          "anon-102": "2026-06-05T08:05:11.891Z",
+          "anon-103": "2026-06-07T23:04:43.930Z",
+          "anon-104": "2026-06-09T07:30:46.563Z",
+          "anon-105": "2026-06-09T09:31:13.664Z",
+          "anon-106": "2026-06-09T20:52:08.710Z",
+          "anon-107": "2026-06-10T16:00:05.265Z",
+          "anon-108": "2026-06-10T23:38:47.968Z",
+          "anon-109": "2026-06-11T14:23:08.462Z",
+          "anon-110": "2026-06-12T14:56:25.527Z",
+          "anon-42": "2026-09-03T15:45:03.150Z",
+          "anon-111": "2026-11-02T16:16:41.013Z",
+          "anon-112": "2026-09-12T21:28:03.700Z",
+          "anon-113": "2026-09-13T13:01:18.720Z",
+          "anon-114": "2026-09-16T19:34:49.181Z",
+          "anon-115": "2026-09-25T19:47:38.935Z",
+          "anon-116": "2026-12-02T01:37:41.189Z"
+        },
+        "coreDevelopment": 35.498013387380304,
+        "averageDevelopment": 17.75,
+        "currentDevelopment": 0,
+        "currentPopulation": 21,
+        "defensivePacts": [
+          "anon-65",
+          "anon-117",
+          "anon-68",
+          "anon-64",
+          "anon-71",
+          "anon-87",
+          "anon-118",
+          "anon-104",
+          "anon-119"
+        ],
+        "income": {
+          "development": 0,
+          "strategicResourcesBonus": 0,
+          "employeeIncomeTax": 11.7828,
+          "managerIncomeTax": 0.082,
+          "govType": 0,
+          "total": 11.8648
+        },
+        "rulingParty": "anon-45",
+        "dates": {
+          "govTypeChangedAt": "2026-11-19T10:45:10.316Z",
+          "lastAllianceLeftAt": "2026-12-04T19:00:20.662Z"
+        },
+        "govType": "plutocracy"
+      }
+    },
+    {
+      "procedure": "region.getById",
+      "auth": "PUBLIC",
+      "input": {
+        "regionId": "anon-120"
+      },
+      "data": {
+        "_id": "anon-120",
+        "code": "ch-zurich",
+        "country": "anon-33",
+        "initialCountry": "anon-33",
+        "neighbors": [
+          "anon-121",
+          "anon-122",
+          "anon-123",
+          "anon-124",
+          "anon-125",
+          "anon-126",
+          "anon-127",
+          "anon-128"
+        ],
+        "isCapital": false,
+        "isLinkedToCapital": true,
+        "upgradesV2": {
+          "upgrades": {
+            "base": {
+              "level": 2,
+              "constructionPoints": 0,
+              "investedMoney": 300,
+              "constructionStartedAt": "2025-06-19T18:05:02.150Z",
+              "isUnderConstruction": null,
+              "lastConstructions": [],
+              "status": "disabled",
+              "constructionEndedAt": "2025-06-19T18:39:04.454Z",
+              "statusChangedAt": "2025-06-24T00:48:48.431Z"
+            }
+          },
+          "activeConstructionCount": 0
+        },
+        "name": "Anonymized name",
+        "mainCity": "Zurich",
+        "development": 25.98,
+        "baseDevelopment": 25.98,
+        "countryCode": "ch",
+        "position": [
+          8.5417,
+          47.3769
+        ],
+        "biome": "forest",
+        "climate": "moderate",
+        "__v": 32,
+        "resistance": 855,
+        "stats": {
+          "investedMoney": 0
+        },
+        "activeUpgradeLevels": {},
+        "resistanceMax": 1299,
+        "dates": {
+          "lastOwnershipChangeAt": "2026-12-02T07:48:14.703Z"
+        },
+        "lastResistanceContributionAt": "2026-11-28T08:46:41.160Z",
+        "lastRevoltEndedAt": "2026-05-03T06:53:04.600Z",
+        "lastBattleEndedAt": "2026-10-26T02:57:05.913Z",
+        "currentPopulation": 13,
+        "population": 19,
+        "residents": 12,
+        "companyCount": 78,
+        "income": {
+          "development": 1.0825,
+          "strategicResourcesBonus": 0.866,
+          "employeeIncomeTax": 0.9424,
+          "managerIncomeTax": 0.0066,
+          "govType": 0,
+          "total": 2.8975
+        },
+        "employeeCount": 158,
+        "strategicResource": "rareEarths"
+      }
+    }
+  ]
+}

@@ -32,9 +32,38 @@ def quantity_map(value: object, item_codes: list[str] | None) -> dict[str, float
     return {code: result.get(code, 0.0) for code in item_codes} if item_codes else result
 
 
+#: WarEra stores money as floats; a fully released reservation can read back as
+#: -2.8e-13 (observed live on 2026-12-07). Treat such residue as zero, not as invalid.
+FLOAT_RESIDUE = 1e-6
+
+
 def nonnegative(value: object) -> float | None:
     number = finite_number(value)
-    return float(number) if number is not None and number >= 0 else None
+    if number is None or number < -FLOAT_RESIDUE:
+        return None
+    return max(float(number), 0.0)
+
+
+ESTIMATED_VALUE_KEYS = {
+    "money": "money",
+    "basicItems": "basic_items",
+    "weapons": "weapons",
+    "equipments": "equipments",
+    "total": "total",
+}
+
+
+def estimated_values(value: object) -> dict[str, float] | None:
+    """The game's own valuation of the inventory; components are kept, never recomputed."""
+    row = as_mapping(value)
+    if row is None:
+        return None
+    values = {
+        canonical: number
+        for upstream, canonical in ESTIMATED_VALUE_KEYS.items()
+        if (number := nonnegative(row.get(upstream))) is not None
+    }
+    return values or None
 
 
 class ResourceService:
@@ -118,7 +147,13 @@ class ResourceService:
         reserved = quantity_map(market.get("basics"), item_codes)
         money = nonnegative(row.get("money"))
         locked = nonnegative(market.get("lockedMoney"))
+        gems = nonnegative(row.get("gems"))
+        valuation = estimated_values(row.get("estimatedValues"))
         warnings = list(resolved.warnings)
+        if valuation is not None:
+            warnings.append(
+                "estimated_values is the game's own market valuation, not cash you can spend"
+            )
         partial = any(value is None for value in (available, reserved, money, locked))
         if partial:
             warnings.append("some inventory amounts were missing or malformed; unknown is not zero")
@@ -157,5 +192,7 @@ class ResourceService:
             expected_sales_proceeds=sell_money,
             orders_observed_at=orders_observed_at,
             orders_requested=include_orders,
+            gems=gems,
+            estimated_values=valuation,
             partial=partial,
         )

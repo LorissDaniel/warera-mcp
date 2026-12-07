@@ -86,6 +86,10 @@ class UpgradeService:
                     continue
                 except WareraSchemaError:
                     pass
+            elif isinstance(out, errors.AppError) and out.code == errors.ErrorCode.NOT_FOUND:
+                # Since v0.27 WarEra answers a missing upgrade with NOT_FOUND instead of null.
+                absent.append(kind)
+                continue
             unavailable.append(kind)
             warnings.append(f"{kind} upgrade was unavailable or invalid")
         return EntityUpgradesResult(

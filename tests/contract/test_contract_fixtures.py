@@ -19,15 +19,22 @@ import pytest
 from warera_mcp.application.resources import quantity_map
 from warera_mcp.domain.article_normalization import normalize_article
 from warera_mcp.domain.extended_normalization import (
+    alliance,
     battle_hit,
     battle_order,
+    company_manager,
+    election,
     equipment_item,
+    global_ranking_entry,
     government_snapshot,
     loot_entry,
+    manager_offer,
+    manager_wage_range,
     mercenary_auction,
     object_rows,
+    party,
+    require_object,
     transaction,
-    worker,
 )
 from warera_mcp.domain.military_unit_normalization import normalize_military_unit, normalize_upgrade
 from warera_mcp.domain.models import DomainModel
@@ -45,8 +52,6 @@ from warera_mcp.domain.normalization import (
     normalize_prices,
     normalize_production_bonus,
     normalize_region_detail,
-    normalize_wage_stats,
-    normalize_work_offer,
 )
 from warera_mcp.warera.procedures import PROCEDURES
 
@@ -92,10 +97,22 @@ NORMALIZERS: dict[str, Callable[[Any], Any]] = {
     "mercenaryContractAuction.getPaginatedAuctions": lambda data: [
         mercenary_auction(v, True, 10) for v in object_rows(data["items"])
     ],
-    "workOffer.getById": normalize_work_offer,
-    "workOffer.getWorkOfferByCompanyId": normalize_work_offer,
-    "worker.getWorkers": lambda data: [worker(v) for v in object_rows(data["workers"])],
-    "worker.getTotalWorkersCount": lambda data: data,
+    "managerOffer.getManyPaginated": lambda data: [
+        manager_offer(v) for v in object_rows(data["items"])
+    ],
+    "managerOffer.getWageStats": lambda data: manager_wage_range(data)[0],
+    "managerOffer.getByCompanyId": lambda data: manager_offer(require_object(data)),
+    "manager.getByCompanyId": lambda data: company_manager(require_object(data)),
+    "party.getManyPaginated": lambda data: [party(v) for v in object_rows(data["items"])],
+    "party.getById": lambda data: party(require_object(data)),
+    "alliance.getById": lambda data: alliance(require_object(data), datetime.now(UTC)),
+    "election.getElections": lambda data: [election(v) for v in object_rows(data["items"])],
+    "ranking.getRankingPage": lambda data: [
+        global_ranking_entry(v, "user") for v in object_rows(data["items"])
+    ],
+    "ranking.getRankingAround": lambda data: [
+        global_ranking_entry(v, "country") for v in object_rows(data)
+    ],
     "transaction.getPaginatedTransactions": lambda data: [
         transaction(v) for v in object_rows(data["items"])
     ],
@@ -132,10 +149,6 @@ NORMALIZERS: dict[str, Callable[[Any], Any]] = {
     "company.getCompanies": lambda data: list(data["items"]),
     "company.getProductionBonus": lambda data: normalize_production_bonus(data)[0],
     "company.getRecommendedRegionIdsByItemCode": lambda data: list(data),
-    "workOffer.getWageStats": normalize_wage_stats,
-    "workOffer.getWorkOffersPaginated": lambda data: [
-        normalize_work_offer(item) for item in data["items"]
-    ],
     "battle.getBattles": lambda data: [normalize_battle_summary(item) for item in data["items"]],
     "battle.getById": lambda data: normalize_battle_detail(data, include_history=True)[0],
     "battle.getLiveBattleData": normalize_live_battle,
@@ -249,3 +262,49 @@ def test_company_summary_fixture_keeps_upgrade_levels_numeric() -> None:
     fixture = next(entry for entry in FIXTURES if entry["procedure"] == "company.getById")
     summary = normalize_company_summary(fixture["data"])
     assert summary.upgrade_levels == {"storage": 2.0, "engine": 1.0}
+
+
+def _live(procedure: str) -> dict[str, Any]:
+    return next(
+        entry
+        for entry in FIXTURES
+        if entry["procedure"] == procedure and entry["_provenance"] == "live-capture"
+    )
+
+
+def test_live_manager_capture_projects_hourly_wages_and_bonus_fraction() -> None:
+    manager = NORMALIZERS["manager.getByCompanyId"](_live("manager.getByCompanyId")["data"])
+    assert manager.hourly_wage is not None and manager.hourly_wage > 0
+    assert manager.production_bonus_fraction == pytest.approx(0.02)
+    assert manager.can_end_at is not None
+    offers = NORMALIZERS["managerOffer.getManyPaginated"](
+        _live("managerOffer.getManyPaginated")["data"]
+    )
+    assert offers and all(o.minimum_management is not None for o in offers)
+    wage_range = NORMALIZERS["managerOffer.getWageStats"](
+        _live("managerOffer.getWageStats")["data"]
+    )
+    assert wage_range.min <= wage_range.average <= wage_range.max
+
+
+def test_live_v027_country_region_and_bonus_shapes() -> None:
+    country = NORMALIZERS["country.getCountryById"](_live("country.getCountryById")["data"])
+    assert country.government_type
+    assert country.population is not None and country.development is not None
+    assert country.daily_income and "total" in country.daily_income
+    assert set(country.taxes or {}) >= {"income", "market", "manager"}
+    region = NORMALIZERS["region.getById"](_live("region.getById")["data"])
+    assert region.strategic_resource and region.daily_income
+    assert region.employee_count is not None and region.company_count is not None
+    bonus = NORMALIZERS["company.getProductionBonus"](_live("company.getProductionBonus")["data"])
+    assert set(bonus.components) == {"strategic", "deposit"}
+
+
+def test_live_politics_and_ranking_captures() -> None:
+    elections = NORMALIZERS["election.getElections"](_live("election.getElections")["data"])
+    assert {e.type for e in elections} == {"congressList", "president"}
+    assert all(e.votes_by_entity for e in elections)
+    alliance_result = NORMALIZERS["alliance.getById"](_live("alliance.getById")["data"])
+    assert alliance_result.members and alliance_result.rankings
+    ranks = NORMALIZERS["ranking.getRankingPage"](_live("ranking.getRankingPage")["data"])
+    assert [r.rank for r in ranks] == [1, 2, 3]

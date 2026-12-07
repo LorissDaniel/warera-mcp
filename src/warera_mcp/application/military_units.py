@@ -394,6 +394,13 @@ class MilitaryUnitService:
                     continue
                 except WareraSchemaError:
                     pass
+            elif (
+                isinstance(outcome, app_errors.AppError)
+                and outcome.code == app_errors.ErrorCode.NOT_FOUND
+            ):
+                # Since v0.27 WarEra answers a missing upgrade with NOT_FOUND instead of null.
+                warnings.append(f"no {kind} upgrade was returned by WarEra")
+                continue
             partial = True
             warnings.append(f"{kind} upgrade detail was unavailable or invalid")
         return MilitaryUnitUpgradesResult(

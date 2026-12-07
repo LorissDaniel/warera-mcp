@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+Aligned with WarEra v0.27–v0.28 (verified against the live API on 2026-12-07).
+
+- **Removed** `get_work_market`, `get_work_offer` and `get_workers`: wage labour is gone
+  upstream (companies use NPC employees) and the work-offer/worker endpoints now
+  return 404.
+- **Added** `get_manager_market` and `get_company_manager` for the manager job market.
+- **Added** `search_parties`, `get_party`, `get_alliance` and `get_elections`.
+- **Added** `get_ranking_position`; `get_global_ranking` now pages the full ranking
+  with a cursor and an optional `country_id` instead of offsetting the top-100 snapshot.
+  Ranking types follow the live enum (new mercenary-earnings and welcome-gift rankings;
+  `countryProductionBonus` removed).
+- Country and region facts follow the new shapes: current/core/average development,
+  government type, ruling party, daily income, unrest, defensive pacts, strategic
+  resources, residents and company/employee counts. Region deposits were dropped
+  (deposits are switched off in game).
+- Missing upgrades, now reported by the game as `NOT_FOUND`, are listed in
+  `absent_upgrade_types` instead of making the result partial.
+- `get_recommended_regions` explains an empty answer (observed for every item on
+  v0.28) instead of returning a bare empty list. Transaction types are unchanged.
+- `get_player_resources` now also returns `gems` and the game's `estimated_values`
+  for the inventory.
+- `get_player_resources` treats a float residue such as `lockedMoney = -2.8e-13` as zero
+  instead of marking the inventory partial.
+- Game rules catalogue refreshed: five retired keys removed, feature-unlock levels,
+  skill presets and president/vice-president wage and nomination rules added; the
+  `workers` topic was removed.
+
 - Expose concrete construction units and the verified company-cost formula,
   including the sixth-company case, and instruct clients to ask for an in-game
   username when personalized lookups require one.

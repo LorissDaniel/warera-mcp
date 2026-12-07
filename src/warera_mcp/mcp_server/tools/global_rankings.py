@@ -15,7 +15,10 @@ from warera_mcp.mcp_server.responses import success_result
 from warera_mcp.mcp_server.tools.base import (
     READ_ONLY_ANNOTATIONS,
     MediumLimit,
+    OpaqueCursor,
+    OptionalIdentifier,
     PlayerContextInput,
+    RequiredIdentifier,
     player_context_credentials,
 )
 
@@ -33,7 +36,6 @@ GlobalRankingType = Literal[
     "countryActivePopulation",
     "countryDamages",
     "countryWealth",
-    "countryProductionBonus",
     "countryBounty",
     "weeklyUserDamages",
     "userDamages",
@@ -47,14 +49,17 @@ GlobalRankingType = Literal[
     "userCasesOpened",
     "userGemsPurchased",
     "userBounty",
+    "userMercenaryEarnings",
     "userSkinsOwned",
     "userMilestoneTiers",
     "userMissionsClaimed",
+    "userWelcomeGifts",
     "muWeeklyDamages",
     "muDamages",
     "muTerrain",
     "muWealth",
     "muBounty",
+    "muMercenaryEarnings",
     "muReputation",
     "allianceInitialDevelopment",
     "allianceDevelopment",
@@ -79,15 +84,13 @@ def register(mcp: FastMCP) -> None:
         name="get_global_ranking",
         annotations=READ_ONLY_ANNOTATIONS,
         description=(
-            "Page a documented global country/user/alliance/MU ranking snapshot by ranking_type. "
-            "Returns entity IDs, reported value/rank/tier and tier thresholds; country/MU links "
-            "are retained where present. offset/limit are LOCAL: upstream returns the full "
-            "snapshot.  "
-            "snapshot_count is its size, not world population; pages can change. No historical "
-            "week  "
-            "selector is documented. Wealth is not inventory, and per-citizen metrics keep "
-            "their own  "
-            "units. Follow IDs with the corresponding tools; names are not expanded automatically."
+            "Page a global country/user/alliance/MU ranking by ranking_type, best first. "
+            "Returns entity IDs, reported value/rank/tier, tier thresholds and the reported "
+            "total number of ranked entities. Pages cover the WHOLE ranking: follow "
+            "page.next_cursor with the same ranking_type and country_id. country_id restricts "
+            "user/MU rankings to one country. No historical week selector exists. Wealth is not "
+            "inventory, and per-citizen metrics keep their own units. Use get_ranking_position "
+            "to find where one entity stands."
         ),
     )
     @tool_errors("get_global_ranking")
@@ -95,19 +98,48 @@ def register(mcp: FastMCP) -> None:
         ctx: ToolContext,
         player_context: PlayerContextInput,
         ranking_type: GlobalRankingType,
-        offset: Offset = 0,
+        country_id: OptionalIdentifier = None,
+        cursor: OpaqueCursor = None,
         limit: MediumLimit = 10,
     ) -> CallToolResult:
         result = await runtime_of(ctx).services.global_rankings.get_global_ranking(
             ranking_type=ranking_type,
-            offset=offset,
             limit=limit,
+            cursor=cursor,
+            country_id=country_id,
             credentials=player_context_credentials(player_context),
             correlation_id=call_id(ctx),
         )
-        return respond(
-            ctx,
-            result,
-            "get_global_ranking",
-            f"{len(result.entries)} entries of snapshot {result.snapshot_count}",
+        total = (
+            f" of {result.reported_total_count}" if result.reported_total_count is not None else ""
         )
+        return respond(ctx, result, "get_global_ranking", f"{len(result.entries)} entries{total}")
+
+    @mcp.tool(
+        name="get_ranking_position",
+        annotations=READ_ONLY_ANNOTATIONS,
+        description=(
+            "Find where one entity (country, player, alliance or MU ID matching ranking_type) "
+            "stands in a global ranking, with the neighbouring rows above and below. "
+            "entity_entry is absent when the entity is not ranked. country_id restricts "
+            "user/MU rankings to one country."
+        ),
+    )
+    @tool_errors("get_ranking_position")
+    async def get_ranking_position(
+        ctx: ToolContext,
+        player_context: PlayerContextInput,
+        ranking_type: GlobalRankingType,
+        entity_id: RequiredIdentifier,
+        country_id: OptionalIdentifier = None,
+    ) -> CallToolResult:
+        result = await runtime_of(ctx).services.global_rankings.get_ranking_position(
+            ranking_type=ranking_type,
+            entity_id=entity_id,
+            country_id=country_id,
+            credentials=player_context_credentials(player_context),
+            correlation_id=call_id(ctx),
+        )
+        rank = result.entity_entry.rank if result.entity_entry else None
+        summary = f"{entity_id} rank {rank}" if rank is not None else f"{entity_id} not ranked"
+        return respond(ctx, result, "get_ranking_position", summary)

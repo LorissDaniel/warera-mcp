@@ -12,110 +12,96 @@ from warera_mcp.config import Settings
 from warera_mcp.domain.normalization import normalize_player_lite
 
 
-def test_work_filters_and_cursor_are_applied_upstream(
+def test_manager_filters_and_cursor_are_applied_upstream(
     settings: Settings, stub: UpstreamStub
 ) -> None:
     seed_public_routes(stub)
-    stub.route(
-        "workOffer.getWorkOffersPaginated",
-        {
-            "items": [
-                {
-                    "_id": "w1",
-                    "user": "u2",
-                    "company": "co1",
-                    "region": "r2",
-                    "quantity": 2,
-                    "initialQuantity": 10,
-                    "wage": 5,
-                    "wageAfterTax": 0,
-                    "createdAt": "2026-10-05T09:00:00Z",
-                }
-            ],
-            "nextCursor": "work-page-2",
-        },
-    )
 
     async def scenario(session: Any) -> None:
-        arguments = {
-            "item_code": "iron",
-            "region_id": "r2",
-            "citizenship": "c1",
-            "user_id": "u2",
-            "level": 0,
-            "energy": 0,
-            "production": 0,
-            "limit": 2,
-            "minimum_net_wage": 1,
-        }
-        first = await session.call_tool("get_work_market", arguments)
+        arguments = {"region_id": "r2", "country_id": "c1", "limit": 2}
+        first = await session.call_tool("get_manager_market", arguments)
         assert first.isError is False
-        assert first.structuredContent["offers"] == []  # Net zero must not fall back to gross.
-        assert first.structuredContent["page"] == {
-            "has_more": True,
-            "next_cursor": "work-page-2",
-        }
-        stub.route(
-            "workOffer.getWorkOffersPaginated",
-            {
-                "items": [
-                    {
-                        "_id": "w2",
-                        "user": "u2",
-                        "company": "co1",
-                        "region": "r2",
-                        "quantity": 2,
-                        "initialQuantity": 10,
-                        "wage": 5,
-                        "createdAt": "2026-10-05T09:00:00Z",
-                    }
-                ],
-            },
-        )
+        stub.route("managerOffer.getManyPaginated", {"items": []})
         second = await session.call_tool(
-            "get_work_market",
-            {
-                **arguments,
-                "cursor": first.structuredContent["page"]["next_cursor"],
-            },
+            "get_manager_market",
+            {**arguments, "cursor": first.structuredContent["page"]["next_cursor"]},
         )
-        assert second.isError is False
-        offer = second.structuredContent["offers"][0]
-        assert offer["id"] == "w2" and offer["user_id"] == "u2"
-        assert offer["initial_quantity"] == 10 and offer["quantity"] == 2
-        assert offer["created_at"] == "2026-10-05T09:00:00Z"
+        assert second.structuredContent["offers"] == []
         assert second.structuredContent["page"]["has_more"] is False
 
     run_mcp(settings, stub, scenario)
-    inputs = stub.inputs("workOffer.getWorkOffersPaginated")
-    expected = {
-        "regionId": "r2",
-        "citizenship": "c1",
-        "userId": "u2",
-        "level": 0,
-        "energy": 0,
-        "production": 0,
-        "limit": 2,
-    }
-    assert inputs == [expected, {**expected, "cursor": "work-page-2"}]
-    assert len(stub.calls("workOffer.getWageStats")) == 1  # Shared benchmark, distinct pages.
-    assert all(
-        "authorization" not in h for h in stub.headers_for("workOffer.getWorkOffersPaginated")
-    )
+    expected = {"regionId": "r2", "countryId": "c1", "limit": 2}
+    assert stub.inputs("managerOffer.getManyPaginated") == [
+        expected,
+        {**expected, "cursor": "cursor-1"},
+    ]
+    assert len(stub.calls("managerOffer.getWageStats")) == 1  # Shared benchmark, distinct pages.
+    assert all("authorization" not in h for h in stub.headers_for("managerOffer.getManyPaginated"))
 
 
-def test_work_offer_failure_is_not_an_empty_complete_page(
+def test_manager_offer_failure_is_not_an_empty_complete_page(
     settings: Settings, stub: UpstreamStub
 ) -> None:
     seed_public_routes(stub)
-    stub.route_status("workOffer.getWorkOffersPaginated", 503)
+    stub.route_status("managerOffer.getManyPaginated", 503)
 
     async def scenario(session: Any) -> None:
-        result = await session.call_tool("get_work_market", {"item_code": "iron"})
+        result = await session.call_tool("get_manager_market", {})
         assert result.isError is False
         data = result.structuredContent
         assert data["partial"] is True and data["offers"] == []
-        assert "page" not in data and "wage_stats" in data
+        assert "page" not in data and "wage_range" in data
+
+    run_mcp(settings, stub, scenario)
+
+
+def test_company_manager_reports_hired_manager_and_empty_offer(
+    settings: Settings, stub: UpstreamStub
+) -> None:
+    stub.route(
+        "manager.getByCompanyId",
+        {
+            "_id": "m1",
+            "user": "u9",
+            "company": "co1",
+            "employer": "u1",
+            "rateManagement": 0.012734,
+            "maxHourlyWage": 0.140074,
+            "accrued": 0.95,
+            "unpaidHours": 0,
+            "totalEarned": 8.27,
+            "managementLevel": 0,
+            "hourlyWage": 0.012734,
+            "productionBonusPercent": 2,
+            "isInactive": False,
+            "canEndAt": "2026-10-28T16:43:19.996Z",
+        },
+    )
+    stub.route("managerOffer.getByCompanyId", None)
+
+    async def scenario(session: Any) -> None:
+        result = await session.call_tool("get_company_manager", {"company_id": "co1"})
+        data = result.structuredContent
+        assert data["manager"]["user_id"] == "u9"
+        assert data["manager"]["production_bonus_fraction"] == 0.02
+        assert data["manager"]["can_end_at"] == "2026-10-28T16:43:19Z"
+        assert "open_offer" not in data and data["partial"] is False
+        stub.route("manager.getByCompanyId", {"_id": "m2", "company": "other"})
+        mismatch = await session.call_tool("get_company_manager", {"company_id": "co2"})
+        assert error_code(mismatch) == "UPSTREAM_SCHEMA_CHANGED"
+
+    run_mcp(settings, stub, scenario)
+
+
+def test_company_without_manager_says_so(settings: Settings, stub: UpstreamStub) -> None:
+    stub.route("manager.getByCompanyId", None)
+    stub.route("managerOffer.getByCompanyId", None)
+
+    async def scenario(session: Any) -> None:
+        result = await session.call_tool("get_company_manager", {"company_id": "co1"})
+        data = result.structuredContent
+        assert "manager" not in data and "open_offer" not in data
+        assert any("no hired manager" in w for w in data["warnings"])
 
     run_mcp(settings, stub, scenario)
 
@@ -415,10 +401,12 @@ def test_profile_extra_maps_are_bounded_and_invalid_dates_remain_unknown() -> No
 @pytest.mark.parametrize(
     ("tool", "arguments"),
     [
-        ("get_work_market", {"item_code": "iron", "energy": -1}),
-        ("get_work_market", {"item_code": "iron", "production": -1}),
-        ("get_work_market", {"item_code": "iron", "level": -1}),
-        ("get_work_market", {"item_code": "iron", "cursor": "bad\n"}),
+        ("get_manager_market", {"limit": 0}),
+        ("get_manager_market", {"limit": 21}),
+        ("get_manager_market", {"cursor": "bad\n"}),
+        ("get_company_manager", {}),
+        ("search_parties", {"search": "bad\n"}),
+        ("get_global_ranking", {"ranking_type": "userDamages", "cursor": "bad\n"}),
         ("search_battles", {"direction": "latest"}),
         ("search_battles", {"war_id": "bad\n"}),
         ("search_battles", {"defender_region_id": "bad\n"}),
@@ -441,12 +429,9 @@ def test_extended_inputs_reject_invalid_values_before_network(
     [
         ("search_events", "event.getEventsPaginated", "events", {"limit": 1}),
         ("search_battles", "battle.getBattles", "battles", {"limit": 1}),
-        (
-            "get_work_market",
-            "workOffer.getWorkOffersPaginated",
-            "offers",
-            {"item_code": "iron", "limit": 1},
-        ),
+        ("get_manager_market", "managerOffer.getManyPaginated", "offers", {"limit": 1}),
+        ("search_parties", "party.getManyPaginated", "parties", {"limit": 1}),
+        ("get_elections", "election.getElections", "elections", {"limit": 1, "country_id": "c1"}),
     ],
 )
 def test_upstream_ignoring_limit_is_bounded_and_marked_partial(
@@ -471,10 +456,3 @@ def test_upstream_ignoring_limit_is_bounded_and_marked_partial(
             assert "danni ?-?" in result.content[0].text
 
     run_mcp(settings, stub, scenario)
-
-
-def test_initial_work_quantity_does_not_invent_remaining_quantity() -> None:
-    from warera_mcp.domain.normalization import normalize_work_offer
-
-    offer = normalize_work_offer({"initialQuantity": 10})
-    assert offer.initial_quantity == 10 and offer.quantity is None

@@ -17,7 +17,6 @@ TOPIC = Literal[
     "player",
     "combat",
     "companies",
-    "workers",
     "military_units",
     "upgrades",
     "politics",

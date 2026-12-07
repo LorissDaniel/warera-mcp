@@ -37,7 +37,6 @@ class Domain(StrEnum):
     CONFIGURATION = "configuration"
     RANKINGS = "rankings"
     GOVERNMENT = "government"
-    LABOR = "labor"
     TRANSACTIONS = "transactions"
     EQUIPMENT = "equipment"
 
@@ -255,31 +254,41 @@ _PROCEDURES: Final[tuple[ProcedureSpec, ...]] = (
             "integration permits API key only to minimize credential use"
         ),
     ),
-    # ------------------------------------------------------------------ work
+    # ------------------------------------------------------- manager job market
+    # v0.27 removed the worker job market (workOffer.*, worker.* now 404). Only
+    # one manager slot per company remains; these reads replace the old ones.
     _p(
-        "workOffer.getWageStats",
+        "managerOffer.getManyPaginated",
         Domain.WORK,
-        required=frozenset({"itemCode"}),
-        ttl=300,
-        evidence="[L,live] anonymous allowedRange{min,max,average} plus top offers",
+        optional=frozenset({"limit", "cursor", "regionId", "countryId"}),
+        ttl=60,
+        evidence=(
+            "[live anonymous GET 2026-12-07, v0.28.6-beta] open manager offers; "
+            "zod accepts limit/cursor/regionId/countryId"
+        ),
     ),
     _p(
-        "workOffer.getWorkOffersPaginated",
+        "managerOffer.getWageStats",
         Domain.WORK,
-        optional=frozenset(
-            {
-                "limit",
-                "cursor",
-                "userId",
-                "regionId",
-                "citizenship",
-                "level",
-                "energy",
-                "production",
-            }
+        ttl=300,
+        evidence=(
+            "[live anonymous GET 2026-12-07] allowedRange{min,max,average,source}, "
+            "topOffer, topEligibleOffer; takes no input"
         ),
-        ttl=60,
-        evidence="[OpenAPI, anonymous GET 2026-10-05] paginated server-side work filters",
+    ),
+    _p(
+        "managerOffer.getByCompanyId",
+        Domain.WORK,
+        required=frozenset({"companyId"}),
+        ttl=30,
+        evidence="[live anonymous GET 2026-12-07] open offer of one company or null",
+    ),
+    _p(
+        "manager.getByCompanyId",
+        Domain.WORK,
+        required=frozenset({"companyId"}),
+        ttl=30,
+        evidence="[live anonymous GET 2026-12-07] hired manager of one company or null",
     ),
     # --------------------------------------------------------------- battles
     _p(
@@ -340,6 +349,25 @@ _PROCEDURES: Final[tuple[ProcedureSpec, ...]] = (
         evidence="[official OpenAPI 0.17.4-beta, anonymous GET 2026-10-05] MU rankings",
     ),
     _p(
+        "ranking.getRankingPage",
+        Domain.RANKINGS,
+        required=frozenset({"rankingType"}),
+        optional=frozenset({"limit", "cursor", "countryId"}),
+        ttl=60,
+        evidence=(
+            "[live anonymous GET 2026-12-07] cursor pages over the full ranking "
+            "(getRanking stops at the top 100); ranking.count reports the total"
+        ),
+    ),
+    _p(
+        "ranking.getRankingAround",
+        Domain.RANKINGS,
+        required=frozenset({"rankingType", "entityId"}),
+        optional=frozenset({"countryId"}),
+        ttl=60,
+        evidence="[live anonymous GET 2026-12-07] neighbouring rows around one entity",
+    ),
+    _p(
         "upgrade.getUpgradeByTypeAndEntity",
         Domain.MILITARY_UNITS,
         required=frozenset({"upgradeType"}),
@@ -358,6 +386,37 @@ _PROCEDURES: Final[tuple[ProcedureSpec, ...]] = (
         optional=frozenset([]),
         ttl=300,
         evidence="[OpenAPI, live GET 2026-10-05] anonymous 200; reviewed game facts",
+    ),
+    _p(
+        "party.getManyPaginated",
+        Domain.GOVERNMENT,
+        optional=frozenset({"limit", "cursor", "countryId", "regionId", "search"}),
+        ttl=120,
+        evidence="[live anonymous GET 2026-12-07] party pages; zod lists these inputs",
+    ),
+    _p(
+        "party.getById",
+        Domain.GOVERNMENT,
+        required=frozenset({"partyId"}),
+        ttl=120,
+        evidence="[live anonymous GET 2026-12-07] party detail with member ID lists",
+    ),
+    _p(
+        "alliance.getById",
+        Domain.GOVERNMENT,
+        required=frozenset({"allianceId"}),
+        ttl=300,
+        evidence="[live anonymous GET 2026-12-07] alliance with member countries and rankings",
+    ),
+    _p(
+        "election.getElections",
+        Domain.GOVERNMENT,
+        optional=frozenset({"countryId", "partyId", "limit", "cursor"}),
+        ttl=60,
+        evidence=(
+            "[live anonymous GET 2026-12-07] congress/president elections; upstream "
+            "500s unless countryId or partyId is given"
+        ),
     ),
     _p(
         "inventory.fetchCurrentEquipment",
@@ -406,40 +465,6 @@ _PROCEDURES: Final[tuple[ProcedureSpec, ...]] = (
         optional=frozenset(["countryId", "battleId", "status", "cursor", "limit"]),
         ttl=10,
         evidence="[OpenAPI, live GET 2026-10-05] anonymous 200; reviewed game facts",
-    ),
-    _p(
-        "workOffer.getById",
-        Domain.WORK,
-        required=frozenset(["workOfferId"]),
-        optional=frozenset([]),
-        ttl=30,
-        evidence="[OpenAPI, live GET 2026-10-05] anonymous 200; reviewed game facts",
-    ),
-    _p(
-        "workOffer.getWorkOfferByCompanyId",
-        Domain.WORK,
-        required=frozenset(["companyId"]),
-        optional=frozenset([]),
-        ttl=30,
-        evidence="[OpenAPI, live GET 2026-10-05] anonymous 200; reviewed game facts",
-    ),
-    _p(
-        "worker.getWorkers",
-        Domain.LABOR,
-        auth=AuthRequirement.of(CredentialKind.API_KEY),
-        required=frozenset([]),
-        optional=frozenset(["companyId", "userId"]),
-        ttl=None,
-        evidence="[OpenAPI, live GET 2026-10-05] API key 200; anonymous 401; no shared cache",
-    ),
-    _p(
-        "worker.getTotalWorkersCount",
-        Domain.LABOR,
-        auth=AuthRequirement.of(CredentialKind.API_KEY),
-        required=frozenset(["userId"]),
-        optional=frozenset([]),
-        ttl=None,
-        evidence="[OpenAPI, live GET 2026-10-05] API key 200; anonymous 401; no shared cache",
     ),
     _p(
         "transaction.getPaginatedTransactions",

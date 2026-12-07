@@ -24,8 +24,6 @@ from warera_mcp.domain.normalization import (
     normalize_prices,
     normalize_production_bonus,
     normalize_region_detail,
-    normalize_wage_stats,
-    normalize_work_offer,
     page_info,
     percent_points_to_fraction,
     sanitize_external_text,
@@ -84,15 +82,10 @@ def test_company_detail_and_summary_handle_the_documented_shape() -> None:
 
 def test_production_bonus_components_sum_to_the_reported_total() -> None:
     bonus, warnings = normalize_production_bonus(
-        {
-            "strategicBonus": 11,
-            "depositBonus": 30,
-            "ethicSpecializationBonus": 0,
-            "ethicDepositBonus": 0,
-            "total": 41,
-        }
+        {"strategicResourcesBonus": 11, "depositBonus": 30, "total": 41}
     )
     assert bonus.total_fraction == pytest.approx(0.41)
+    assert set(bonus.components) == {"strategic", "deposit"}
     assert bonus.components["strategic"] == pytest.approx(0.11)
     assert sum(bonus.components.values()) == pytest.approx(bonus.total_fraction or 0.0)
     assert warnings == []
@@ -130,20 +123,29 @@ def test_country_normalization_keeps_ids_opaque_and_lists() -> None:
     assert facts.taxes == {"market": 3.0}
 
 
-def test_region_deposit_is_normalized_to_a_fraction() -> None:
+def test_region_detail_projects_v027_population_income_and_resource() -> None:
     detail, warnings = normalize_region_detail(
         {
             "_id": "r1",
             "name": "Lazio",
             "country": "c1",
+            "initialCountry": "c2",
             "isCapital": True,
-            "deposit": {"type": "iron", "bonusPercent": 25, "startsAt": "2024-05-01T00:00:00Z"},
+            "population": 19,
+            "currentPopulation": 13,
+            "residents": 12,
+            "income": {"development": 1.08, "employeeIncomeTax": 0.94, "total": 2.9},
+            "strategicResource": "rareEarths",
+            "employeeCount": 158,
+            "companyCount": 78,
             "neighbors": ["r2"],
         }
     )
-    assert detail.deposit is not None
-    assert detail.deposit.bonus_fraction == pytest.approx(0.25)
-    assert detail.deposit.starts_at is not None
+    assert (detail.population, detail.current_population, detail.residents) == (19, 13, 12)
+    assert detail.daily_income == {"development": 1.08, "employeeIncomeTax": 0.94, "total": 2.9}
+    assert detail.strategic_resource == "rareEarths"
+    assert detail.initial_country_id == "c2"
+    assert (detail.employee_count, detail.company_count) == (158, 78)
     assert detail.neighbors == ["r2"]
     assert warnings == []
 
@@ -178,40 +180,6 @@ def test_depth_estimation_stops_at_the_requested_quantity() -> None:
     assert depth.estimated_vwap == pytest.approx((2 * 10 + 3 * 20) / 5)
     assert compute_depth([], 5.0) is None
     assert compute_depth(levels, 0) is None
-
-
-def test_wage_stats_extract_numbers_from_nested_offer_objects() -> None:
-    stats = normalize_wage_stats(
-        {
-            "allowedRange": {"min": 1, "max": 9, "average": 4},
-            "topOffer": {"wage": 9, "wageAfterTax": 8},
-            "topEligibleOffer": 7,
-            "topEligibleOffers": [{"wageAfterTax": 7}, {"wage": 6}],
-        }
-    )
-    assert stats.min == 1.0
-    assert stats.average == 4.0
-    assert stats.top_offer == 8.0
-    assert stats.top_eligible_offer == 7.0
-    assert stats.top_eligible_offers == [7.0, 6.0]
-
-
-def test_work_offer_text_is_sanitized() -> None:
-    offer = normalize_work_offer(
-        {
-            "company": "co1",
-            "region": "r1",
-            "quantity": 2,
-            "wage": 9,
-            "wageAfterTax": 8,
-            "text": "<script>alert(1)</script> Come work here",
-        }
-    )
-    assert offer.company_id == "co1"
-    assert offer.wage_after_tax == 8.0
-    assert offer.text is not None
-    assert "<script>" not in offer.text
-    assert "Come work here" in offer.text
 
 
 def test_battle_summary_and_detail_parse_sides_and_rounds() -> None:
