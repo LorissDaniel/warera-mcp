@@ -63,7 +63,7 @@ class Settings(BaseSettings):
     # ---------------------------------------------------------------- batching
     batching_enabled: bool = True
     batch_window_seconds: float = Field(default=0.3, ge=0, le=0.4)
-    batch_max_size: int = Field(default=20, ge=1, le=50)
+    batch_max_size: int = Field(default=50, ge=1, le=50)
     batch_max_url_bytes: int = Field(default=8000, ge=1024, le=64_000)
 
     # ------------------------------------------------------------------ retries
@@ -87,7 +87,7 @@ class Settings(BaseSettings):
     max_output_bytes: int = Field(default=262_144, ge=4096, le=8_000_000)
     tool_deadline_seconds: float = Field(default=12.0, gt=0, le=120)
     """Hard wall-clock budget for one tool call, retries and fan-out included."""
-    max_pending_requests: int = Field(default=64, ge=1, le=10_000)
+    max_pending_requests: int = Field(default=256, ge=1, le=10_000)
     """Upstream reads allowed to wait on the shared limiter before new ones are shed."""
 
     # ------------------------------------------------------------------- server

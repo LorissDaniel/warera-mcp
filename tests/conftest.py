@@ -35,6 +35,7 @@ class UpstreamStub:
         self.requests: list[httpx.Request] = []
         self._routes: dict[str, Route] = {}
         self._fallback: Route | None = None
+        self._dynamic: dict[str, Callable[[dict[str, Any]], Any]] = {}
 
     # -- programming ---------------------------------------------------------
     def route(
@@ -47,6 +48,18 @@ class UpstreamStub:
     ) -> UpstreamStub:
         self._routes[procedure] = (status, {"result": {"data": data}}, headers or {})
         return self
+
+    def route_by_input(
+        self, procedure: str, respond: Callable[[dict[str, Any]], Any]
+    ) -> UpstreamStub:
+        """Answer each call with ``respond(input)`` (wrapped as ``result.data``)."""
+        self._dynamic[procedure] = respond
+        return self
+
+    def _resolve(self, name: str, raw_input: Any) -> Route | None:
+        if name in self._dynamic:
+            return (200, {"result": {"data": self._dynamic[name](raw_input or {})}}, {})
+        return self._routes.get(name) or self._fallback
 
     def route_envelope(
         self,
@@ -79,8 +92,9 @@ class UpstreamStub:
         if request.url.params.get("batch") == "1":
             payloads = []
             statuses = []
-            for name in procedure.split(","):
-                route = self._routes.get(name) or self._fallback
+            indexed = json.loads(request.url.params.get("input") or "{}")
+            for index, name in enumerate(procedure.split(",")):
+                route = self._resolve(name, indexed.get(str(index)))
                 status, payload, _ = route or (404, {}, {})
                 if status >= 400 and "error" not in payload:
                     payload = {
@@ -90,7 +104,8 @@ class UpstreamStub:
                 statuses.append(status)
             status = statuses[0] if len(set(statuses)) == 1 else 207
             return httpx.Response(status, json=payloads)
-        route = self._routes.get(procedure) or self._fallback
+        raw = request.url.params.get("input")
+        route = self._resolve(procedure, json.loads(raw) if raw else None)
         if route is None:
             return httpx.Response(
                 404,

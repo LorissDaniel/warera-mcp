@@ -16,6 +16,13 @@ from typing import Any
 
 import pytest
 
+from warera_mcp.application.geopolitics import (
+    alliance_summary,
+    defensive_pacts,
+    strategic_holdings,
+    strategic_skill_bonuses,
+    unrest_contributions,
+)
 from warera_mcp.application.resources import quantity_map
 from warera_mcp.domain.article_normalization import normalize_article
 from warera_mcp.domain.extended_normalization import (
@@ -106,6 +113,20 @@ NORMALIZERS: dict[str, Callable[[Any], Any]] = {
     "party.getManyPaginated": lambda data: [party(v) for v in object_rows(data["items"])],
     "party.getById": lambda data: party(require_object(data)),
     "alliance.getById": lambda data: alliance(require_object(data), datetime.now(UTC)),
+    "alliance.getManyPaginated": lambda data: [
+        alliance_summary(row, {}) for row in require_object(data).objects("items")
+    ],
+    "alliance.getStrategicResourceBonuses": lambda data: (
+        strategic_holdings(data, None, {}),
+        strategic_skill_bonuses(data),
+    ),
+    "country.getStrategicResourceBonuses": lambda data: (
+        strategic_holdings(data, None, {}),
+        strategic_skill_bonuses(data),
+    ),
+    "countryDiplomacy.getByCountry": lambda data: defensive_pacts(data, {}),
+    "country.getUnrestData": lambda data: require_object(data).required_num("barMax"),
+    "contribution.getCountryUnrestContributions": unrest_contributions,
     "election.getElections": lambda data: [election(v) for v in object_rows(data["items"])],
     "ranking.getRankingPage": lambda data: [
         global_ranking_entry(v, "user") for v in object_rows(data["items"])

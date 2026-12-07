@@ -819,6 +819,650 @@
         "employeeCount": 158,
         "strategicResource": "rareEarths"
       }
+    },
+    {
+      "procedure": "countryDiplomacy.getByCountry",
+      "auth": "PUBLIC",
+      "input": {
+        "countryId": "anon-geo-1"
+      },
+      "data": {
+        "swornEnemy": null,
+        "defensivePacts": [
+          {
+            "partner": "anon-geo-2",
+            "bonusPercent": 10,
+            "damagesDealt": 23438802
+          },
+          {
+            "partner": "anon-geo-3",
+            "bonusPercent": 10,
+            "damagesDealt": 3459189
+          },
+          {
+            "partner": "anon-geo-4",
+            "bonusPercent": 10,
+            "damagesDealt": 4916759
+          },
+          {
+            "partner": "anon-geo-5",
+            "bonusPercent": 10,
+            "damagesDealt": 53140188
+          },
+          {
+            "partner": "anon-geo-6",
+            "bonusPercent": 10,
+            "damagesDealt": 61214180
+          },
+          {
+            "partner": "anon-geo-7",
+            "bonusPercent": 10,
+            "damagesDealt": 0
+          },
+          {
+            "partner": "anon-geo-8",
+            "bonusPercent": 10,
+            "damagesDealt": 12608258
+          },
+          {
+            "partner": "anon-geo-9",
+            "bonusPercent": 10,
+            "damagesDealt": 13901491
+          },
+          {
+            "partner": "anon-geo-10",
+            "bonusPercent": 10,
+            "damagesDealt": 13412743
+          },
+          {
+            "partner": "anon-geo-11",
+            "bonusPercent": 10,
+            "damagesDealt": 56
+          },
+          {
+            "partner": "anon-geo-12",
+            "bonusPercent": 10,
+            "damagesDealt": 84286
+          },
+          {
+            "partner": "anon-geo-13",
+            "bonusPercent": 7,
+            "damagesDealt": 0
+          },
+          {
+            "partner": "anon-geo-14",
+            "bonusPercent": 3,
+            "damagesDealt": 1689
+          }
+        ]
+      }
+    },
+    {
+      "procedure": "alliance.getManyPaginated",
+      "auth": "PUBLIC",
+      "input": {
+        "limit": 3
+      },
+      "data": {
+        "items": [
+          {
+            "_id": "anon-geo-15",
+            "name": "Anonymized name",
+            "scheme": "green",
+            "mapAccent": "dark",
+            "leader": "anon-geo-16",
+            "memberCountries": [
+              {
+                "country": "anon-geo-17",
+                "coreDevelopment": 529,
+                "averageDevelopment": 568.71,
+                "suspended": false
+              },
+              {
+                "country": "anon-geo-18",
+                "coreDevelopment": 1669.45,
+                "averageDevelopment": 834.73,
+                "suspended": false
+              },
+              {
+                "country": "anon-geo-19",
+                "coreDevelopment": 22.54,
+                "averageDevelopment": 22.53,
+                "suspended": false
+              },
+              {
+                "country": "anon-geo-20",
+                "coreDevelopment": 23.62,
+                "averageDevelopment": 23.62,
+                "suspended": false
+              },
+              {
+                "country": "anon-geo-21",
+                "coreDevelopment": 60.03,
+                "averageDevelopment": 30.02,
+                "suspended": false
+              },
+              {
+                "country": "anon-geo-22",
+                "coreDevelopment": 27.86,
+                "averageDevelopment": 27.85,
+                "suspended": false
+              },
+              {
+                "country": "anon-geo-23",
+                "coreDevelopment": 110.52,
+                "averageDevelopment": 88.41,
+                "suspended": false
+              },
+              {
+                "country": "anon-geo-24",
+                "coreDevelopment": 50.54,
+                "averageDevelopment": 50.54,
+                "suspended": false
+              }
+            ],
+            "currentDevelopment": 799.25,
+            "coreDevelopment": 2493.56,
+            "averageDevelopment": 1646.4,
+            "createdAt": "2026-11-14T20:33:20.810Z",
+            "updatedAt": "2026-12-07T18:30:03.838Z",
+            "__v": 0,
+            "rankings": {
+              "allianceInitialDevelopment": {
+                "value": 2489.82,
+                "rank": 7,
+                "tier": "bronze"
+              },
+              "allianceDevelopment": {
+                "value": 799.11,
+                "rank": 9,
+                "tier": "bronze"
+              },
+              "allianceWeeklyDamages": {
+                "value": 176890223,
+                "rank": 9,
+                "tier": "bronze"
+              },
+              "allianceDamages": {
+                "value": 19709701758,
+                "rank": 9,
+                "tier": "bronze"
+              },
+              "alliancePopulation": {
+                "value": 1440,
+                "rank": 3,
+                "tier": "platinum"
+              },
+              "allianceWeeklyDamagesPerCitizen": {
+                "value": 122840.43263888889,
+                "rank": 10,
+                "tier": "bronze"
+              }
+            },
+            "avatarUrl": "https://media.warera.io/avatars/anonymized"
+          },
+          {
+            "_id": "anon-geo-25",
+            "name": "Anonymized name",
+            "scheme": "gray",
+            "mapAccent": "dark",
+            "leader": "anon-geo-26",
+            "memberCountries": [
+              {
+                "country": "anon-geo-27",
+                "coreDevelopment": 2384.12,
+                "averageDevelopment": 2219.56,
+                "suspended": false
+              },
+              {
+                "country": "anon-geo-28",
+                "coreDevelopment": 222.56,
+                "averageDevelopment": 111.28,
+                "suspended": false
+              },
+              {
+                "country": "anon-geo-29",
+                "coreDevelopment": 354.61,
+                "averageDevelopment": 177.31,
+                "suspended": false
+              },
+              {
+                "country": "anon-geo-30",
+                "coreDevelopment": 66.76,
+                "averageDevelopment": 33.38,
+                "suspended": false
+              },
+              {
+                "country": "anon-geo-31",
+                "coreDevelopment": 126.69,
+                "averageDevelopment": 237.23,
+                "suspended": false
+              },
+              {
+                "country": "anon-geo-32",
+                "coreDevelopment": 609.51,
+                "averageDevelopment": 304.76,
+                "suspended": false
+              },
+              {
+                "country": "anon-geo-33",
+                "coreDevelopment": 49.57,
+                "averageDevelopment": 49.56,
+                "suspended": false
+              },
+              {
+                "country": "anon-geo-34",
+                "coreDevelopment": 36.64,
+                "averageDevelopment": 18.32,
+                "suspended": false
+              },
+              {
+                "country": "anon-geo-35",
+                "coreDevelopment": 35.66,
+                "averageDevelopment": 17.83,
+                "suspended": false
+              }
+            ],
+            "currentDevelopment": 2452.31,
+            "coreDevelopment": 3886.12,
+            "averageDevelopment": 3169.22,
+            "createdAt": "2026-11-08T11:13:11.288Z",
+            "updatedAt": "2026-12-07T18:30:03.838Z",
+            "__v": 0,
+            "rankings": {
+              "allianceInitialDevelopment": {
+                "value": 3884.55,
+                "rank": 5,
+                "tier": "silver"
+              },
+              "allianceDevelopment": {
+                "value": 2450.23,
+                "rank": 6,
+                "tier": "silver"
+              },
+              "allianceWeeklyDamages": {
+                "value": 908458521,
+                "rank": 5,
+                "tier": "silver"
+              },
+              "allianceDamages": {
+                "value": 103467535004,
+                "rank": 3,
+                "tier": "platinum"
+              },
+              "alliancePopulation": {
+                "value": 1200,
+                "rank": 7,
+                "tier": "bronze"
+              },
+              "allianceWeeklyDamagesPerCitizen": {
+                "value": 757048.7675,
+                "rank": 6,
+                "tier": "silver"
+              }
+            },
+            "avatarUrl": "https://media.warera.io/avatars/anonymized"
+          },
+          {
+            "_id": "anon-geo-36",
+            "name": "Anonymized name",
+            "scheme": "red",
+            "mapAccent": "normal",
+            "leader": "anon-geo-37",
+            "memberCountries": [
+              {
+                "country": "anon-geo-38",
+                "coreDevelopment": 87.38,
+                "averageDevelopment": 87.37,
+                "suspended": false
+              },
+              {
+                "country": "anon-geo-39",
+                "coreDevelopment": 43.78,
+                "averageDevelopment": 43.79,
+                "suspended": false
+              },
+              {
+                "country": "anon-geo-40",
+                "coreDevelopment": 106.67,
+                "averageDevelopment": 106.67,
+                "suspended": false
+              },
+              {
+                "country": "anon-geo-41",
+                "coreDevelopment": 64.79,
+                "averageDevelopment": 64.79,
+                "suspended": false
+              },
+              {
+                "country": "anon-geo-42",
+                "coreDevelopment": 157.81,
+                "averageDevelopment": 131.49,
+                "suspended": false
+              },
+              {
+                "country": "anon-geo-43",
+                "coreDevelopment": 61.7,
+                "averageDevelopment": 46.27,
+                "suspended": false
+              },
+              {
+                "country": "anon-geo-44",
+                "coreDevelopment": 190.63,
+                "averageDevelopment": 190.63,
+                "suspended": false
+              },
+              {
+                "country": "anon-geo-45",
+                "coreDevelopment": 187.49,
+                "averageDevelopment": 93.74,
+                "suspended": false
+              },
+              {
+                "country": "anon-geo-46",
+                "coreDevelopment": 132.64,
+                "averageDevelopment": 116.06,
+                "suspended": false
+              }
+            ],
+            "currentDevelopment": 728.78,
+            "coreDevelopment": 1032.89,
+            "averageDevelopment": 880.83,
+            "createdAt": "2026-11-07T23:06:31.804Z",
+            "updatedAt": "2026-12-07T18:30:03.838Z",
+            "__v": 0,
+            "rankings": {
+              "allianceInitialDevelopment": {
+                "value": 1032.89,
+                "rank": 10,
+                "tier": "bronze"
+              },
+              "allianceDevelopment": {
+                "value": 728.78,
+                "rank": 10,
+                "tier": "bronze"
+              },
+              "allianceWeeklyDamages": {
+                "value": 75349656,
+                "rank": 10,
+                "tier": "bronze"
+              },
+              "allianceDamages": {
+                "value": 16668453199,
+                "rank": 10,
+                "tier": "bronze"
+              },
+              "alliancePopulation": {
+                "value": 285,
+                "rank": 10,
+                "tier": "bronze"
+              },
+              "allianceWeeklyDamagesPerCitizen": {
+                "value": 264384.75789473683,
+                "rank": 8,
+                "tier": "bronze"
+              }
+            },
+            "avatarUrl": "https://media.warera.io/avatars/anonymized"
+          }
+        ],
+        "nextCursor": "anon-cursor"
+      }
+    },
+    {
+      "procedure": "alliance.getStrategicResourceBonuses",
+      "auth": "PUBLIC",
+      "input": {
+        "allianceId": "anon-geo-47"
+      },
+      "data": {
+        "allianceId": "anon-geo-47",
+        "countryIds": [
+          "anon-geo-1",
+          "anon-geo-12",
+          "anon-geo-48",
+          "anon-geo-49",
+          "anon-geo-2",
+          "anon-geo-50",
+          "anon-geo-13",
+          "anon-geo-4",
+          "anon-geo-3",
+          "anon-geo-51",
+          "anon-geo-7",
+          "anon-geo-5",
+          "anon-geo-6",
+          "anon-geo-8",
+          "anon-geo-9",
+          "anon-geo-10",
+          "anon-geo-11"
+        ],
+        "regionIds": {
+          "gold": [
+            "anon-geo-52",
+            "anon-geo-53",
+            "anon-geo-54"
+          ],
+          "lithium": [
+            "anon-geo-55",
+            "anon-geo-56",
+            "anon-geo-57"
+          ],
+          "rareEarths": [
+            "anon-geo-58"
+          ],
+          "coal": [
+            "anon-geo-59"
+          ]
+        },
+        "bonuses": {
+          "skills": {
+            "management": 1,
+            "energy": 10,
+            "production": 3,
+            "precision": 5
+          },
+          "productionPercent": 0,
+          "developmentPercent": 40
+        }
+      }
+    },
+    {
+      "procedure": "country.getStrategicResourceBonuses",
+      "auth": "PUBLIC",
+      "input": {
+        "countryId": "anon-geo-1"
+      },
+      "data": {
+        "allianceId": "anon-geo-47",
+        "countryIds": [
+          "anon-geo-1",
+          "anon-geo-12",
+          "anon-geo-48",
+          "anon-geo-49",
+          "anon-geo-2",
+          "anon-geo-50",
+          "anon-geo-13",
+          "anon-geo-4",
+          "anon-geo-3",
+          "anon-geo-51",
+          "anon-geo-7",
+          "anon-geo-5",
+          "anon-geo-6",
+          "anon-geo-8",
+          "anon-geo-9",
+          "anon-geo-10",
+          "anon-geo-11"
+        ],
+        "regionIds": {
+          "gold": [
+            "anon-geo-52",
+            "anon-geo-53",
+            "anon-geo-54"
+          ],
+          "lithium": [
+            "anon-geo-55",
+            "anon-geo-56",
+            "anon-geo-57"
+          ],
+          "rareEarths": [
+            "anon-geo-58"
+          ],
+          "coal": [
+            "anon-geo-59"
+          ]
+        },
+        "bonuses": {
+          "skills": {
+            "management": 1,
+            "energy": 10,
+            "production": 3,
+            "precision": 5
+          },
+          "productionPercent": 0,
+          "developmentPercent": 40
+        }
+      }
+    },
+    {
+      "procedure": "country.getUnrestData",
+      "auth": "PUBLIC",
+      "input": {
+        "countryId": "anon-geo-27"
+      },
+      "data": {
+        "bar": 10917,
+        "barMax": 59603,
+        "lastContributionAt": "2026-12-07T18:28:33.606Z",
+        "isFull": false,
+        "isOnRevolutionCooldown": false
+      }
+    },
+    {
+      "procedure": "contribution.getCountryUnrestContributions",
+      "auth": "PUBLIC",
+      "input": {
+        "countryId": "anon-geo-1",
+        "page": 1
+      },
+      "data": {
+        "results": [
+          {
+            "_id": "anon-geo-60",
+            "type": "unrest",
+            "user": "anon-geo-61",
+            "country": "anon-geo-1",
+            "amount": -1,
+            "resource": "health",
+            "createdAt": "2026-12-06T08:10:06.727Z",
+            "updatedAt": "2026-12-06T08:10:06.727Z",
+            "__v": 0
+          },
+          {
+            "_id": "anon-geo-62",
+            "type": "unrest",
+            "user": "anon-geo-63",
+            "country": "anon-geo-1",
+            "amount": 1,
+            "resource": "energy",
+            "createdAt": "2026-12-05T18:09:53.736Z",
+            "updatedAt": "2026-12-05T18:09:53.736Z",
+            "__v": 0
+          },
+          {
+            "_id": "anon-geo-64",
+            "type": "unrest",
+            "user": "anon-geo-61",
+            "country": "anon-geo-1",
+            "amount": -1,
+            "resource": "health",
+            "createdAt": "2026-11-26T22:20:53.233Z",
+            "updatedAt": "2026-11-26T22:20:53.233Z",
+            "__v": 0
+          },
+          {
+            "_id": "anon-geo-65",
+            "type": "unrest",
+            "user": "anon-geo-61",
+            "country": "anon-geo-1",
+            "amount": -1,
+            "resource": "health",
+            "createdAt": "2026-11-26T22:20:52.549Z",
+            "updatedAt": "2026-11-26T22:20:52.549Z",
+            "__v": 0
+          },
+          {
+            "_id": "anon-geo-66",
+            "type": "unrest",
+            "user": "anon-geo-67",
+            "country": "anon-geo-1",
+            "amount": 1,
+            "resource": "health",
+            "createdAt": "2026-11-26T20:11:53.460Z",
+            "updatedAt": "2026-11-26T20:11:53.460Z",
+            "__v": 0
+          },
+          {
+            "_id": "anon-geo-68",
+            "type": "unrest",
+            "user": "anon-geo-67",
+            "country": "anon-geo-1",
+            "amount": 1,
+            "resource": "health",
+            "createdAt": "2026-11-26T20:11:52.734Z",
+            "updatedAt": "2026-11-26T20:11:52.734Z",
+            "__v": 0
+          },
+          {
+            "_id": "anon-geo-69",
+            "type": "unrest",
+            "user": "anon-geo-61",
+            "country": "anon-geo-1",
+            "amount": -1,
+            "resource": "health",
+            "createdAt": "2026-11-22T14:53:32.348Z",
+            "updatedAt": "2026-11-22T14:53:32.348Z",
+            "__v": 0
+          },
+          {
+            "_id": "anon-geo-70",
+            "type": "unrest",
+            "user": "anon-geo-71",
+            "country": "anon-geo-1",
+            "amount": 1,
+            "resource": "health",
+            "createdAt": "2026-11-20T21:02:28.642Z",
+            "updatedAt": "2026-11-20T21:02:28.642Z",
+            "__v": 0
+          },
+          {
+            "_id": "anon-geo-72",
+            "type": "unrest",
+            "user": "anon-geo-73",
+            "country": "anon-geo-1",
+            "amount": -1,
+            "resource": "health",
+            "createdAt": "2026-11-11T21:24:45.917Z",
+            "updatedAt": "2026-11-11T21:24:45.917Z",
+            "__v": 0
+          },
+          {
+            "_id": "anon-geo-74",
+            "type": "unrest",
+            "user": "anon-geo-73",
+            "country": "anon-geo-1",
+            "amount": -1,
+            "resource": "health",
+            "createdAt": "2026-11-11T21:24:44.890Z",
+            "updatedAt": "2026-11-11T21:24:44.890Z",
+            "__v": 0
+          }
+        ],
+        "count": 629,
+        "limit": 10,
+        "page": 1,
+        "pages": 63,
+        "nextPage": 2
+      }
     }
   ]
 }

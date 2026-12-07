@@ -7,7 +7,7 @@
 
 A **read-only** [MCP](https://modelcontextprotocol.io) server that lets an AI assistant
 look things up in the browser game **WarEra** — players, companies, countries, markets,
-battles, military units, equipment, governments, parties, elections, rankings, manager jobs, transactions, events and articles — and answer questions about them in plain language.
+battles, military units, equipment, governments, parties, elections, alliances, diplomacy, rankings, manager jobs, transactions, events and articles — and answer questions about them in plain language.
 
 > ### ⚠️ Unofficial project
 > This is an **unofficial, community-made** project. It is **not affiliated with, endorsed by,
@@ -29,6 +29,8 @@ raw web requests, so you can simply ask:
 - *"What is the current price of iron, and how deep is the order book?"*
 - *"Which countries is Freedonia at war with, and are there active battles?"*
 - *"Who is dealing the most damage in this battle?"*
+- *"How many Italian players are on pills right now, and when do they wear off?"*
+- *"Which strategic resources does our alliance hold, and who are we at war with?"*
 - *"Elencami gli ultimi 10 articoli pubblicati."*
 - *"Elencami gli articoli in italiano."*
 - *"Riassumi le ultime novità di WarEra tramite gli articoli."*
@@ -48,45 +50,9 @@ instructs the assistant to ask for the in-game username when no player identity 
 Selected tools accept optional request-scoped WarEra credentials (`api_key` or `jwt`) in
 `player_context`; the project never provides a default or global WarEra credential.
 
-## Connect to the hosted MCP
-
-Use this HTTPS MCP endpoint in Claude or ChatGPT:
-
-```text
-https://warera-mcp-agkzl5m3va-ew.a.run.app/mcp
-```
-
-Remote connections use Streamable HTTP and require no account or token.
-
-### Claude
-
-1. Open **Customize → Connectors → + Add → Add custom connector**.
-2. Enter **WarEra** as the name and the HTTPS endpoint above as the server URL.
-3. Continue to the authentication settings and choose **No sign in**.
-   Leave OAuth settings and request headers empty.
-4. Click **Add**, then enable WarEra from **+ → Connectors** in a conversation.
-5. Try: *"Using WarEra, what is the current market price of iron?"*
-
-The hosted endpoint requires no MCP client token. WarEra player API keys and
-JWTs are separate, optional credentials for selected tools; public tools need none.
-For Team or Enterprise, an organization owner or authorized administrator must
-add the connector before members can enable it.
-See [Claude's remote connector guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
-
-### ChatGPT
-
-1. Use ChatGPT on the web. If required, enable **Developer mode** under
-   **Settings → Security and login**. Workspace permissions may restrict access.
-2. Open **Plugins**, select **+ → Create custom MCP server**, and enter **WarEra**
-   with the HTTPS `/mcp` URL above.
-3. Select **No authentication**. Leave OAuth client ID and secret empty.
-4. Review the connection warning, create the plugin, and install it.
-5. Enable WarEra in a conversation and ask a game-data question.
-
-See [OpenAI's custom MCP setup guide](https://developers.openai.com/api/docs/guides/custom-mcp-server).
-
 ## Quick start
 
+There is no public hosted instance: clone the repository and run it on your own machine.
 You need Python 3.11+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
@@ -133,6 +99,7 @@ After updates, restart or reconnect the MCP server so the client refreshes its t
 | Discovery | `get_country_players`, `search_entities` |
 | World | `get_country_overview`, `get_country_wars`, `get_region`, `get_region_upgrades`, `get_country_government` |
 | Politics | `search_parties`, `get_party`, `get_alliance`, `get_elections` |
+| Geopolitics | `get_country_diplomacy`, `search_alliances`, `get_strategic_resources`, `get_country_unrest`, `get_combat_buffs` |
 | Market | `get_item_catalog`, `get_market_price`, `get_market_prices`, `search_market` |
 | Battles | `search_battles`, `get_battle`, `get_battle_ranking`, `get_round`, `get_round_hits`, `get_battle_orders`, `get_battle_loot` |
 | Mercenaries | `search_mercenary_auctions` |
@@ -144,7 +111,7 @@ After updates, restart or reconnect the MCP server so the client refreshes its t
 | Articles | `search_articles`, `get_article` |
 | Official configuration | `get_game_rules`, `get_skill_progression`, `get_item_details`, `get_game_schedule` |
 
-All 48 tools are marked read-only. There is deliberately **no** generic "call any endpoint" tool.
+All 53 tools are marked read-only. There is deliberately **no** generic "call any endpoint" tool.
 
 ### Locations and player resources
 
@@ -408,6 +375,37 @@ presidential and congress elections with candidates, vote totals, party lists, s
 elected user IDs, newest first. Candidate lists are capped at 30. Party, alliance and
 candidate names are untrusted player text. Polls are not covered yet.
 
+### Diplomacy, blocs and combat readiness
+
+`get_country_diplomacy(country_id=...)` returns a country's alliance, sworn enemy,
+defensive pacts (damage bonus as a fraction and damage dealt so far), allies and current
+wars, all with country names. It also lists the game's still-running no-attack timers
+(`nonAggressionUntil`). These timers are set by the game, for example after a war or a
+liberation; they are not signed treaties, and agreements players make outside the game
+are not visible to the API.
+
+`search_alliances(search="...", include_unaligned=true)` lists alliances with their member
+countries and development; `include_unaligned` adds every country in no alliance, for a
+whole-world picture of the blocs. `get_strategic_resources(country_id=...)` or
+`get_strategic_resources(alliance_id=...)` (exactly one) lists the strategic-resource
+regions the bloc holds, with region and owner names, and the bonuses the game grants for
+them. It does not suggest which regions to conquer next.
+
+`get_country_unrest(country_id=..., page=1)` returns the unrest bar (revolution pressure),
+how full it is, the revolution cooldown and one page of 10 recent contributions. The sign
+of a contribution is the game's own: positive values push toward revolution, negative
+values push back (observed, not documented).
+
+`get_combat_buffs(country_id=...)` or `get_combat_buffs(alliance_id=...)` scans every
+citizen's public profile for an active pill buff (+60% attack observed) or the debuff
+that follows it (−60%). It reports, among players seen in the last `active_within_hours`
+(default 24): how many are buffed or debuffed, the share of active attack power that is
+buffed, how many buffs and debuffs end within 1/3/6/12/24 hours, the military units with
+the most buffed members and the strongest affected players. It reads one profile per
+player, capped by `max_players` (default 400, maximum 3000), so it is slower than other
+tools; on a cap the result is `partial` and says which countries were cut. Profiles are
+cached for up to five minutes, and attack totals are skill totals, not damage forecasts.
+
 ### Rounds, orders, loot and mercenary contracts
 
 `get_round(round_id=...)` retrieves a specific round, including battle/country links,
@@ -581,7 +579,7 @@ Configure batching through:
 | --- | --- | --- |
 | `WARERA_MCP_BATCHING_ENABLED` | `true` | Set `false` to use individual requests |
 | `WARERA_MCP_BATCH_WINDOW_SECONDS` | `0.3` | Collection delay per stage (0–0.4 seconds) |
-| `WARERA_MCP_BATCH_MAX_SIZE` | `20` | Maximum pending calls per batch (1–50) |
+| `WARERA_MCP_BATCH_MAX_SIZE` | `50` | Maximum pending calls per batch (1–50); WarEra rate-limits HTTP requests, not batched calls |
 | `WARERA_MCP_BATCH_MAX_URL_BYTES` | `8000` | Maximum encoded batch URL size |
 
 An individual query too large for the batch URL budget uses the existing single

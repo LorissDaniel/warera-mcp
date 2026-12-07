@@ -9,6 +9,18 @@ Aligned with WarEra v0.27–v0.28 (verified against the live API on 2026-12-07).
   return 404.
 - **Added** `get_manager_market` and `get_company_manager` for the manager job market.
 - **Added** `search_parties`, `get_party`, `get_alliance` and `get_elections`.
+- **Added** geopolitics tools: `get_country_diplomacy` (pacts with bonus, sworn enemy,
+  allies, wars, running no-attack timers), `search_alliances` (blocs, optionally with
+  unaligned countries), `get_strategic_resources` (bloc SR regions and bonuses),
+  `get_country_unrest` (unrest bar and contributions) and `get_combat_buffs` (pill
+  buffs/debuffs across a country's or an alliance's players, with expiries, units and
+  strongest affected players).
+- **Removed** the public hosted endpoint from the README; run the server locally.
+- Faster batching for large scans: `batch_max_size` now defaults to 50 (WarEra counts
+  HTTP requests, not batched calls, against its 100/min anonymous limit) and
+  `max_pending_requests` to 256. `get_combat_buffs` lists every country at once and
+  reads profiles while later pages arrive: a 3000-player alliance scan now takes about
+  7 s and 64 requests instead of timing out.
 - **Added** `get_ranking_position`; `get_global_ranking` now pages the full ranking
   with a cursor and an optional `country_id` instead of offsetting the top-100 snapshot.
   Ranking types follow the live enum (new mercenary-earnings and welcome-gift rankings;
