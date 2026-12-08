@@ -1,0 +1,24 @@
+# systemd unit for the Raspberry Pi. Adjust User and paths, then:
+#   sudo cp mu-bot.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now mu-bot
+#   journalctl -u mu-bot -f
+[Unit]
+Description=Bot Discord ricognizioni MU (WarEra)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/mu-bot
+ExecStart=/home/pi/mu-bot/.venv/bin/python -m mu_bot
+Restart=on-failure
+RestartSec=30
+# hardening: the bot only needs outbound HTTPS and its own folder
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/pi/mu-bot
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

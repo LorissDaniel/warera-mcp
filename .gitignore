@@ -24,6 +24,9 @@ htmlcov/
 *.pem
 *.key
 
+# ---- Local bot state (Discord ids, links) ----
+*.db
+
 # ---- Local / editor ----
 .DS_Store
 .idea/
