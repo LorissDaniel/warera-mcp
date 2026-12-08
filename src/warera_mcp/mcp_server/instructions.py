@@ -223,8 +223,10 @@ How to use it:
   (include_unaligned=true adds countries in no alliance) for a world picture;
   get_strategic_resources shows a bloc's strategic regions and bonuses (it does not pick
   conquest targets); get_country_unrest shows revolution pressure and recent signed
-  contributions. For a country briefing combine get_country_overview,
-  get_country_diplomacy, get_strategic_resources, get_country_unrest and search_battles.
+  contributions. For a country briefing combine get_country_overview (include_regions
+  for the economy), get_country_diplomacy, get_strategic_resources, get_country_unrest,
+  get_country_finances, get_ranking_history (countryWealth or countryDevelopment, with
+  include_all_rankings for the trend) and search_battles.
 - Combat readiness: get_combat_buffs scans a country's or an alliance's players for an
   active pill buff or the debuff that follows it, among players active within
   active_within_hours. It reads one profile per player, so call it once per question,
