@@ -276,15 +276,16 @@ async def battle_info(api: Api, battle_id: str) -> BattleInfo:
 
 
 BATTLE_KINDS = {"war": "guerra", "resistance": "resistenza", "revolt": "rivolta"}
+MAX_BATTLE_PAGES = 5  # 100 active battles a page; the whole game had 21 in December 2026
 
 
 @dataclass(frozen=True)
 class Front:
-    """An active battle with one of our alliance's countries on one side."""
+    """An active battle where our country has issued a battle order for one side."""
 
     battle: BattleInfo
-    we_attack: bool
-    ally: str  # our country on that side
+    we_attack: bool  # the order is for the attacking side
+    country: str  # the country whose order it is; empty for a battle picked by link
     kind: str
     round_number: int | None
     attacker_points: int
@@ -292,101 +293,104 @@ class Front:
 
     @classmethod
     def outside(cls, battle: BattleInfo) -> Front:
-        """A battle picked by link, with none of our alliance's countries on it."""
+        """A battle picked by link, without an order of our country."""
         return cls(battle, False, "", "", None, 0, 0)
 
     @property
     def summary(self) -> str:
-        if not self.ally:
-            return "fuori dall'alleanza"
-        side = "attacca" if self.we_attack else "difende"
-        text = f"{self.ally} {side} · {BATTLE_KINDS.get(self.kind, self.kind)}"
+        if not self.country:
+            return "senza ordine di battaglia"
+        side = "attacco" if self.we_attack else "difesa"
+        text = f"ordine {self.country}: {side} · {BATTLE_KINDS.get(self.kind, self.kind)}"
         if self.round_number:
             text += f" · round {self.round_number}: {self.attacker_points} a {self.defender_points}"
         return text
 
 
+def _has_order(side: dict, country_id: str) -> bool:
+    return any(
+        (o.get("country") if isinstance(o, dict) else o) == country_id
+        for o in side.get("countryOrders") or []
+    )
+
+
 def fronts_from(
-    listings: Iterable[dict],
-    members: list[str],
+    battles: Iterable[dict],
     home: str,
     countries: dict[str, str],
     regions: dict[str, str],
 ) -> list[Front]:
-    """Active battles involving ``members``, the home country's first, then newest first."""
-    battles: dict[str, dict] = {}
-    for listing in listings:
-        for b in listing.get("items") or []:
-            if b.get("isActive") and b.get("_id"):
-                battles[b["_id"]] = b
-    member_set, out = set(members), []
-    for bid, b in battles.items():
+    """Active battles where ``home`` has an order on one side, newest first."""
+    out: dict[str, tuple[float, Front]] = {}
+    for b in battles:
+        bid = b.get("_id")
         att, dfn = b.get("attacker") or {}, b.get("defender") or {}
-        we_attack = att.get("country") in member_set
-        if not we_attack and dfn.get("country") not in member_set:
+        if not bid or not b.get("isActive"):
+            continue
+        we_attack = _has_order(att, home)
+        if not we_attack and not _has_order(dfn, home):
             continue
         rnd = b.get("currentRound") or {}
         live = bool(rnd.get("isActive"))
-        ours = att if we_attack else dfn
-        out.append(
-            (
-                ours.get("country") != home,
-                -datetime.fromisoformat(
-                    str(b.get("createdAt", "1970-01-01T00:00:00Z")).replace("Z", "+00:00")
-                ).timestamp(),
-                Front(
-                    battle=BattleInfo(
-                        id=bid,
-                        attacker=countries.get(att.get("country", ""), "?"),
-                        defender=countries.get(dfn.get("country", ""), "?"),
-                        region=regions.get(dfn.get("region", ""), "?"),
-                    ),
-                    we_attack=we_attack,
-                    ally=countries.get(ours.get("country", ""), "?"),
-                    kind=str(b.get("type") or "battaglia"),
-                    round_number=int(rnd["number"]) if live and rnd.get("number") else None,
-                    attacker_points=int(((rnd.get("attacker") or {}).get("points")) or 0),
-                    defender_points=int(((rnd.get("defender") or {}).get("points")) or 0),
+        created = str(b.get("createdAt") or "1970-01-01T00:00:00Z").replace("Z", "+00:00")
+        out[bid] = (
+            datetime.fromisoformat(created).timestamp(),
+            Front(
+                battle=BattleInfo(
+                    id=bid,
+                    attacker=countries.get(att.get("country", ""), "?"),
+                    defender=countries.get(dfn.get("country", ""), "?"),
+                    region=regions.get(dfn.get("region", ""), "?"),
                 ),
-            )
+                we_attack=we_attack,
+                country=countries.get(home, "?"),
+                kind=str(b.get("type") or "battaglia"),
+                round_number=int(rnd["number"]) if live and rnd.get("number") else None,
+                attacker_points=int(((rnd.get("attacker") or {}).get("points")) or 0),
+                defender_points=int(((rnd.get("defender") or {}).get("points")) or 0),
+            ),
         )
-    return [f for *_, f in sorted(out, key=lambda t: (t[0], t[1]))]
+    return [f for _, f in sorted(out.values(), key=lambda t: -t[0])]
 
 
-async def alliance_fronts(api: Api, mu_id: str) -> tuple[str, list[Front]]:
-    """Name of the MU country's alliance (or of the country if unaligned) and its fronts."""
+async def active_battles(api: Api) -> list[dict]:
+    """Every active battle in the game, following the cursor for a few pages."""
+    items: list[dict] = []
+    cursor = None
+    for _ in range(MAX_BATTLE_PAGES):
+        page = await api.q(
+            "battle.getBattles",
+            {"isActive": True, "limit": 100, **({"cursor": cursor} if cursor else {})},
+        )
+        items += (page or {}).get("items") or []
+        cursor = (page or {}).get("nextCursor")
+        if not cursor:
+            break
+    return items
+
+
+async def order_fronts(api: Api, mu_id: str) -> tuple[str, list[Front]]:
+    """Name of the MU's country and the active battles where it has a battle order."""
     mu = await api.q("mu.getById", {"muId": mu_id})
     home = str(mu.get("country") or "")
-    country = await api.q("country.getCountryById", {"countryId": home})
-    name, members = str(country.get("name") or "?"), [home]
-    if country.get("allianceId"):
-        alliance = await api.q("alliance.getById", {"allianceId": country["allianceId"]})
-        name = str(alliance.get("name") or name)
-        members = [
-            m["country"]
-            for m in alliance.get("memberCountries") or []
-            if m.get("country") and not m.get("suspended")
-        ] or [home]
-    listings = await api.many(
-        "battle.getBattles", "countryId", members, extra={"isActive": True, "limit": 50}
-    )
-    items = [b for v in listings.values() for b in v.get("items") or []]
-    country_ids = {
+    battles = [
+        b
+        for b in await active_battles(api)
+        if _has_order(b.get("attacker") or {}, home) or _has_order(b.get("defender") or {}, home)
+    ]
+    country_ids = {home} | {
         c
-        for b in items
+        for b in battles
         for c in (
             (b.get("attacker") or {}).get("country"),
             (b.get("defender") or {}).get("country"),
         )
         if c
     }
-    region_ids = {r for b in items if (r := (b.get("defender") or {}).get("region"))}
+    region_ids = {r for b in battles if (r := (b.get("defender") or {}).get("region"))}
     countries = await api.many("country.getCountryById", "countryId", country_ids)
     regions = await api.many("region.getById", "regionId", region_ids)
-    return name, fronts_from(
-        listings.values(),
-        members,
-        home,
-        {k: str(v.get("name") or "?") for k, v in countries.items()},
-        {k: str(v.get("name") or "?") for k, v in regions.items()},
+    names = {k: str(v.get("name") or "?") for k, v in countries.items()}
+    return names.get(home, "?"), fronts_from(
+        battles, home, names, {k: str(v.get("name") or "?") for k, v in regions.items()}
     )

@@ -1,10 +1,10 @@
 """Discord bot: recon before asking for a mercenary contract.
 
-A leader starts ``/ricognizione`` and answers three steps (a battle among the alliance's
-active fronts or any battle link, the "Danni bonus" read in game, confirm); members press
-**Aderisco**; the message keeps a live estimate of each joined player and the total (burst,
-until the pill ends, until the round ends), plus one total for the pilled members who did
-not join. Food is always cookedFish. No privileged intents, outbound only.
+A leader starts ``/ricognizione`` and answers three steps (a battle among those where our
+country has a battle order, or any battle link; the "Danni bonus" read in game; confirm);
+members press **Aderisco**; the message keeps a live estimate of each joined player and the
+total (burst, until the pill ends, until the round ends), plus one total for the pilled
+members who did not join. Food is always cookedFish. No privileged intents, outbound only.
 """
 
 from __future__ import annotations
@@ -27,9 +27,9 @@ from mu_damage.api import (
     MAX_BATTLE_BONUS,
     Api,
     Front,
-    alliance_fronts,
     battle_info,
     mu_members,
+    order_fronts,
     snapshot,
     split,
 )
@@ -178,11 +178,11 @@ class Wizard(discord.ui.View):
     """
 
     def __init__(
-        self, bot: ReconBot, mode: Mode, owner: int, alliance: str, fronts: list[Front]
+        self, bot: ReconBot, mode: Mode, owner: int, country: str, fronts: list[Front]
     ) -> None:
         super().__init__(timeout=WIZARD_TIMEOUT_S)
         self.bot, self.mode, self.owner = bot, mode, owner
-        self.alliance, self.fronts = alliance, fronts[:25]  # a select holds 25 options
+        self.country, self.fronts = country, fronts[:25]  # a select holds 25 options
         self.front: Front | None = None
         self.bonus: float | None = None
         self.note: str | None = None
@@ -210,10 +210,10 @@ class Wizard(discord.ui.View):
             lines.append(f"Nota: {self.note}")
         if self.step == 1:
             lines.append(
-                f"Scegli la battaglia tra i fronti attivi di {self.alliance}, oppure "
+                f"Scegli la battaglia tra quelle con un ordine di {self.country}, oppure "
                 "**Altra battaglia** per incollarne il link."
                 if self.fronts
-                else f"Nessuna battaglia attiva per {self.alliance}: "
+                else f"Nessuna battaglia con un ordine di {self.country} in questo momento: "
                 "usa **Altra battaglia** e incollane il link."
             )
         elif self.step == 2:
@@ -452,14 +452,14 @@ class ReconBot(discord.Client):
             return
         await interaction.response.defer(ephemeral=True, thinking=True)
         try:
-            alliance, fronts = await alliance_fronts(self.api, self.settings.mu_id)
+            country, fronts = await order_fronts(self.api, self.settings.mu_id)
         except httpx.HTTPError:
             log.exception("lettura dei fronti fallita")
             await interaction.edit_original_response(
                 content="Non riesco a leggere i fronti da WarEra. Riprova tra poco."
             )
             return
-        wizard = Wizard(self, mode, interaction.user.id, alliance, fronts)
+        wizard = Wizard(self, mode, interaction.user.id, country, fronts)
         wizard.origin = interaction
         await interaction.edit_original_response(content=wizard.text(), view=wizard)
 

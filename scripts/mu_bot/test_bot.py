@@ -223,14 +223,23 @@ def test_parse_bonus() -> None:
     assert parse_bonus("tanto") is None
 
 
-def battle(bid: str, att: str, dfn: str, created: str, *, active: bool = True) -> dict:
+def battle(
+    bid: str,
+    att: str,
+    dfn: str,
+    created: str,
+    *,
+    active: bool = True,
+    att_orders: tuple[str, ...] = (),
+    def_orders: tuple[str, ...] = (),
+) -> dict:
     return {
         "_id": bid,
         "type": "war",
         "isActive": active,
         "createdAt": created,
-        "attacker": {"country": att},
-        "defender": {"country": dfn, "region": "r-" + dfn},
+        "attacker": {"country": att, "countryOrders": list(att_orders)},
+        "defender": {"country": dfn, "region": "r-" + dfn, "countryOrders": list(def_orders)},
         "currentRound": {
             "isActive": True,
             "number": 2,
@@ -240,39 +249,32 @@ def battle(bid: str, att: str, dfn: str, created: str, *, active: bool = True) -
     }
 
 
-def test_fronts_from_alliance_battles() -> None:
+def test_fronts_are_battles_with_our_order() -> None:
     names = {"it": "Italy", "tn": "Tunisia", "ly": "Libya", "eg": "Egypt"}
-    listings = [
-        {"items": [battle("b1", "tn", "ly", "2026-12-08T10:00:00Z")]},
-        {
-            "items": [
-                battle("b2", "eg", "it", "2026-12-07T10:00:00Z"),  # Italy defends
-                battle("b1", "tn", "ly", "2026-12-08T10:00:00Z"),  # same battle, two members
-                battle("b3", "tn", "ly", "2026-12-08T11:00:00Z", active=False),
-            ]
-        },
-        {"items": [battle("b4", "eg", "ly", "2026-12-08T12:00:00Z")]},  # not ours
+    battles = [
+        battle("b1", "tn", "ly", "2026-12-08T10:00:00Z", att_orders=("tn", "it")),
+        battle("b2", "eg", "tn", "2026-12-08T11:00:00Z", def_orders=("it",)),  # we defend
+        battle("b3", "it", "ly", "2026-12-08T12:00:00Z"),  # Italy fights, but no order
+        battle("b4", "tn", "ly", "2026-12-08T13:00:00Z", att_orders=("it",), active=False),
     ]
-    regions = {"r-ly": "Sfax", "r-it": "Sicily"}
-    fronts = fronts_from(listings, ["it", "tn"], "it", names, regions)
-    assert [f.battle.id for f in fronts] == ["b2", "b1"]  # home country first
-    assert fronts[0].battle.title == "Egypt → Sicily (Italy)"
-    assert fronts[0].summary == "Italy difende · guerra · round 2: 40 a 12"
-    assert fronts[1].we_attack and fronts[1].ally == "Tunisia"
+    fronts = fronts_from(battles, "it", names, {"r-ly": "Sfax", "r-tn": "Tunis"})
+    assert [f.battle.id for f in fronts] == ["b2", "b1"]  # newest first
+    assert fronts[0].battle.title == "Egypt → Tunis (Tunisia)"
+    assert fronts[0].summary == "ordine Italy: difesa · guerra · round 2: 40 a 12"
+    assert fronts[1].we_attack
 
 
 def test_wizard_goes_step_by_step() -> None:
     async def run() -> None:
         names = {"it": "Italy", "ly": "Libya"}
         fronts = fronts_from(
-            [{"items": [battle("b1", "it", "ly", "2026-12-08T10:00:00Z")]}],
-            ["it"],
+            [battle("b1", "it", "ly", "2026-12-08T10:00:00Z", att_orders=("it",))],
             "it",
             names,
             {"r-ly": "Sfax"},
         )
-        w = Wizard(ReconBot(SETTINGS, Store(":memory:")), "recon", 7, "P.A.S.T.A.", fronts)
-        assert w.step == 1 and "fronti attivi di P.A.S.T.A." in w.text()
+        w = Wizard(ReconBot(SETTINGS, Store(":memory:")), "recon", 7, "Italy", fronts)
+        assert w.step == 1 and "con un ordine di Italy" in w.text()
         select = w.children[0]
         assert isinstance(select, discord.ui.Select)
         assert select.options[0].label == "Italy → Sfax (Libya)"
@@ -290,15 +292,15 @@ def test_wizard_goes_step_by_step() -> None:
     asyncio.run(run())
 
 
-def test_wizard_without_fronts_offers_another_battle() -> None:
+def test_wizard_without_orders_offers_another_battle() -> None:
     async def run() -> None:
-        w = Wizard(ReconBot(SETTINGS, Store(":memory:")), "quick", 7, "P.A.S.T.A.", [])
+        w = Wizard(ReconBot(SETTINGS, Store(":memory:")), "quick", 7, "Italy", [])
         assert labels(w) == ["Altra battaglia", "Annulla"]
-        assert "Nessuna battaglia attiva per P.A.S.T.A." in w.text()
+        assert "Nessuna battaglia con un ordine di Italy" in w.text()
         w.front = Front.outside(BattleInfo("b9", "Spain", "France", "Paris"))
         w.bonus = 10
         w.build()
-        assert "(fuori dall'alleanza)" in w.text()
+        assert "(senza ordine di battaglia)" in w.text()
         assert labels(w)[0] == "Calcola stima"
 
     asyncio.run(run())

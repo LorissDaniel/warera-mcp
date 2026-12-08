@@ -21,10 +21,10 @@ validato sugli hit reali e allineato a intel.warera.wiki.
 **Passo per passo**: il comando non ha parametri; il bot risponde con un messaggio
 privato che chiede una cosa alla volta.
 
-1. **Battaglia**: menu a tendina con le battaglie attive dei paesi dell'alleanza della MU
-   (P.A.S.T.A., ricavata dalla nazione della MU), prima quelle dell'Italia. Per ognuna:
-   chi attacca o difende, tipo e punteggio del round. Al massimo 25 voci. Per una battaglia
-   che non è nel menu c'è il bottone **Altra battaglia**: si incolla il link o l'id.
+1. **Battaglia**: menu a tendina con le battaglie attive in cui la nazione della MU
+   (l'Italia) ha dato un **ordine di battaglia**, dalla più recente. Per ognuna: lato
+   dell'ordine (attacco o difesa), tipo e punteggio del round. Al massimo 25 voci. Per una
+   battaglia senza ordine c'è il bottone **Altra battaglia**: si incolla il link o l'id.
 2. **Bonus** (e, per la ricognizione, una **nota** facoltativa): si apre una finestrella; il
    bonus è il totale "Danni bonus" letto in gioco per il nostro lato, da 0 a 135 (accetta
    `42`, `42%`, `42,5`).
@@ -169,7 +169,7 @@ Lo stato (collegamenti e ricognizioni) è tutto in `mu_bot.db`: copialo per un b
 - Si assume che ognuno abbia cibo e munizioni a sufficienza: l'inventario non è leggibile
   senza il login del giocatore.
 - Il bot serve una sola MU e un solo server.
-- Il menu mostra solo le battaglie attive dei paesi dell'alleanza; le altre (per esempio
-  un contratto per un paese terzo) si scelgono con **Altra battaglia** incollando il link.
+- Il menu mostra solo le battaglie con un ordine dell'Italia; le altre (anche quelle in
+  cui l'Italia combatte senza ordine) si scelgono con **Altra battaglia** incollando il link.
 - Il totale dei pillati che non hanno aderito legge a ogni aggiornamento i profili di tutta
   la MU, non solo degli aderenti.
