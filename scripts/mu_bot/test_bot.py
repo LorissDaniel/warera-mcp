@@ -1,15 +1,16 @@
 """Run from ``scripts``: .venv-bot/bin/python -m pytest mu_bot mu_damage -q"""
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 
 import discord
 import pytest
 
-from mu_bot.bot import ReconBot, cmd_link, cmd_quick, cmd_recon, cmd_unlink
+from mu_bot.bot import ReconBot, Wizard, cmd_link, cmd_quick, cmd_recon, cmd_unlink, parse_bonus
 from mu_bot.config import Settings, load_env_file
 from mu_bot.render import parse_id, quick_embed, recon_embed
 from mu_bot.store import LinkTaken, ReconAlreadyOpen, Store
-from mu_damage.api import BattleInfo, RoundEnd, Snapshot
+from mu_damage.api import BattleInfo, Front, RoundEnd, Snapshot, fronts_from, split
 from mu_damage.model import estimate, fighter_from_profile
 from mu_damage.test_model import PROFILE
 
@@ -162,10 +163,9 @@ def test_commands_are_valid_for_discord() -> None:
         bot.tree.add_command(cmd)
     payload = {c["name"]: c for c in (cmd.to_dict(bot.tree) for cmd in bot.tree.get_commands())}
     assert set(payload) == {"ricognizione", "stima", "collega", "scollega"}
-    recon_opts = [o["name"] for o in payload["ricognizione"]["options"]]
-    assert recon_opts == ["battaglia", "bonus", "cibo", "nota"]
-    bonus = next(o for o in payload["ricognizione"]["options"] if o["name"] == "bonus")
-    assert (bonus["min_value"], bonus["max_value"]) == (0, 135)
+    # the battle, bonus and food are asked step by step, not as inline options
+    assert not payload["ricognizione"].get("options")
+    assert not payload["stima"].get("options")
 
 
 def test_leader_check() -> None:
@@ -209,3 +209,133 @@ def test_ids_must_be_plain_discord_ids(monkeypatch) -> None:
         monkeypatch.setenv("GUILD_ID", bad)
         with pytest.raises(SystemExit):
             _id("GUILD_ID")
+
+
+# ---------------------------------------------------------- wizard, fronts
+
+
+def test_parse_bonus() -> None:
+    assert parse_bonus("42") == 42
+    assert parse_bonus(" 42,5 % ") == 42.5
+    assert parse_bonus("0") == 0
+    assert parse_bonus("136") is None
+    assert parse_bonus("-1") is None
+    assert parse_bonus("tanto") is None
+
+
+def battle(bid: str, att: str, dfn: str, created: str, *, active: bool = True) -> dict:
+    return {
+        "_id": bid,
+        "type": "war",
+        "isActive": active,
+        "createdAt": created,
+        "attacker": {"country": att},
+        "defender": {"country": dfn, "region": "r-" + dfn},
+        "currentRound": {
+            "isActive": True,
+            "number": 2,
+            "attacker": {"points": 40},
+            "defender": {"points": 12},
+        },
+    }
+
+
+def test_fronts_from_alliance_battles() -> None:
+    names = {"it": "Italy", "tn": "Tunisia", "ly": "Libya", "eg": "Egypt"}
+    listings = [
+        {"items": [battle("b1", "tn", "ly", "2026-12-08T10:00:00Z")]},
+        {
+            "items": [
+                battle("b2", "eg", "it", "2026-12-07T10:00:00Z"),  # Italy defends
+                battle("b1", "tn", "ly", "2026-12-08T10:00:00Z"),  # same battle, two members
+                battle("b3", "tn", "ly", "2026-12-08T11:00:00Z", active=False),
+            ]
+        },
+        {"items": [battle("b4", "eg", "ly", "2026-12-08T12:00:00Z")]},  # not ours
+    ]
+    regions = {"r-ly": "Sfax", "r-it": "Sicily"}
+    fronts = fronts_from(listings, ["it", "tn"], "it", names, regions)
+    assert [f.battle.id for f in fronts] == ["b2", "b1"]  # home country first
+    assert fronts[0].battle.title == "Egypt → Sicily (Italy)"
+    assert fronts[0].summary == "Italy difende · guerra · round 2: 40 a 12"
+    assert fronts[1].we_attack and fronts[1].ally == "Tunisia"
+
+
+def test_wizard_goes_step_by_step() -> None:
+    async def run() -> None:
+        names = {"it": "Italy", "ly": "Libya"}
+        fronts = fronts_from(
+            [{"items": [battle("b1", "it", "ly", "2026-12-08T10:00:00Z")]}],
+            ["it"],
+            "it",
+            names,
+            {"r-ly": "Sfax"},
+        )
+        w = Wizard(ReconBot(SETTINGS, Store(":memory:")), "recon", 7, "P.A.S.T.A.", fronts)
+        assert w.step == 1 and "fronti attivi di P.A.S.T.A." in w.text()
+        select = w.children[0]
+        assert isinstance(select, discord.ui.Select)
+        assert select.options[0].label == "Italy → Sfax (Libya)"
+        assert labels(w) == ["Altra battaglia", "Annulla"]
+        w.front = fronts[0]
+        w.build()
+        assert w.step == 2
+        assert labels(w) == ["Inserisci bonus", "Cambia battaglia", "Annulla"]
+        w.bonus = 42
+        w.build()
+        assert w.step == 3 and "Bonus: **+42%**" in w.text()
+        assert labels(w) == ["Apri ricognizione", "Cambia bonus", "Cambia battaglia", "Annulla"]
+        assert w.food == "cookedFish"  # never asked
+
+    asyncio.run(run())
+
+
+def test_wizard_without_fronts_offers_another_battle() -> None:
+    async def run() -> None:
+        w = Wizard(ReconBot(SETTINGS, Store(":memory:")), "quick", 7, "P.A.S.T.A.", [])
+        assert labels(w) == ["Altra battaglia", "Annulla"]
+        assert "Nessuna battaglia attiva per P.A.S.T.A." in w.text()
+        w.front = Front.outside(BattleInfo("b9", "Spain", "France", "Paris"))
+        w.bonus = 10
+        w.build()
+        assert "(fuori dall'alleanza)" in w.text()
+        assert labels(w)[0] == "Calcola stima"
+
+    asyncio.run(run())
+
+
+def labels(w: Wizard) -> list[str]:
+    return [c.label for c in w.children if isinstance(c, discord.ui.Button)]  # type: ignore[misc]
+
+
+def test_pilled_members_who_did_not_join(store: Store) -> None:
+    pilled = {
+        **PROFILE,
+        "_id": "u2",
+        "username": "fuori",
+        "buffs": {"buffEndAt": (NOW + timedelta(hours=4)).isoformat()},
+    }
+    plain = {
+        **PROFILE,
+        "_id": "u3",
+        "username": "senza_pill",
+        "buffs": {},
+        "skills": {
+            **PROFILE["skills"],
+            "attack": {**PROFILE["skills"]["attack"], "buffsPercent": 0},
+        },
+    }
+    everyone = snap_of([PROFILE, pilled, plain])
+    snap, others = split(everyone, [PROFILE["_id"]])
+    assert [e.username for e in snap.estimates] == ["tester"]
+    out = [e for e in others if e.pill_state == "pillato"]
+    assert [e.username for e in out] == ["fuori"]
+    recon = new_recon(store)
+    e = recon_embed(recon, snap, pilled_out=out)
+    fields = {f.name: f.value for f in e.fields}
+    assert fields["Pillati che non hanno aderito (1)"].count("**") == 6
+    assert "fuori" not in (e.description or "")
+    none = recon_embed(recon, snap, pilled_out=[])
+    assert {f.name: f.value for f in none.fields}["Pillati che non hanno aderito (0)"] == (
+        "Nessun altro membro pillato."
+    )

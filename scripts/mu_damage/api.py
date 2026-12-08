@@ -12,7 +12,7 @@ import json
 import logging
 import time
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 
 import httpx
@@ -55,7 +55,10 @@ class Api:
     async def q(self, proc: str, inp: dict) -> object:
         return (await self._get(BASE + proc, {"input": json.dumps(inp)}))["result"]["data"]
 
-    async def many(self, proc: str, key: str, ids: Iterable[str]) -> dict[str, dict]:
+    async def many(
+        self, proc: str, key: str, ids: Iterable[str], extra: dict | None = None
+    ) -> dict[str, dict]:
+        """One call per id, batched; ``extra`` is added to every call's input."""
         ids = list(ids)
         out: dict[str, dict] = {}
 
@@ -65,7 +68,9 @@ class Api:
                     BASE + ",".join([proc] * len(part)),
                     {
                         "batch": "1",
-                        "input": json.dumps({str(n): {key: i} for n, i in enumerate(part)}),
+                        "input": json.dumps(
+                            {str(n): {key: i, **(extra or {})} for n, i in enumerate(part)}
+                        ),
                     },
                 )
             except httpx.HTTPError as e:
@@ -165,8 +170,11 @@ async def snapshot(
     battle_id: str | None = None,
     bonus: float | None = None,
     food: str = DEFAULT_FOOD,
+    plus_members: bool = False,
 ) -> Snapshot:
     """Estimate ``user_ids`` (default: every MU member) in their current situation.
+
+    ``plus_members`` adds every MU member to ``user_ids``: :func:`split` then separates them.
 
     ``bonus`` is the battle's "Danni bonus" total read in game; without it only the MU
     headquarters bonus is certain, so the estimate is a floor.
@@ -174,7 +182,9 @@ async def snapshot(
     rules = await api.rules()
     mu, members = await mu_members(api, mu_id)
     hq = int(((mu.get("activeUpgradeLevels") or {}).get("headquarters", 0)) or 0)
-    wanted = list(dict.fromkeys(user_ids)) if user_ids is not None else members
+    wanted = list(dict.fromkeys([*(user_ids or []), *(members if plus_members else [])]))
+    if user_ids is None:
+        wanted = members
     profiles = await api.many("user.getUserById", "userId", wanted) if wanted else {}
     now = datetime.now(UTC)
     rend = await api.round_end(battle_id, rules, now) if battle_id else None
@@ -215,6 +225,22 @@ async def snapshot(
     )
 
 
+def split(snap: Snapshot, user_ids: Iterable[str]) -> tuple[Snapshot, list[Estimate]]:
+    """The snapshot restricted to ``user_ids``, and the estimates of everyone else."""
+    ids = set(user_ids)
+    mine = [e for e in snap.estimates if e.user_id in ids]
+    names = {e.username for e in mine}
+    return (
+        replace(
+            snap,
+            estimates=mine,
+            debuff_hours_left={k: v for k, v in snap.debuff_hours_left.items() if k in names},
+            missing=[u for u in snap.missing if u in ids],
+        ),
+        [e for e in snap.estimates if e.user_id not in ids],
+    )
+
+
 @dataclass(frozen=True)
 class BattleInfo:
     id: str
@@ -246,4 +272,121 @@ async def battle_info(api: Api, battle_id: str) -> BattleInfo:
         attacker=name(countries.get(att.get("country", "")), "?"),
         defender=name(countries.get(dfn.get("country", "")), "?"),
         region=name(region, battle_id),
+    )
+
+
+BATTLE_KINDS = {"war": "guerra", "resistance": "resistenza", "revolt": "rivolta"}
+
+
+@dataclass(frozen=True)
+class Front:
+    """An active battle with one of our alliance's countries on one side."""
+
+    battle: BattleInfo
+    we_attack: bool
+    ally: str  # our country on that side
+    kind: str
+    round_number: int | None
+    attacker_points: int
+    defender_points: int
+
+    @classmethod
+    def outside(cls, battle: BattleInfo) -> Front:
+        """A battle picked by link, with none of our alliance's countries on it."""
+        return cls(battle, False, "", "", None, 0, 0)
+
+    @property
+    def summary(self) -> str:
+        if not self.ally:
+            return "fuori dall'alleanza"
+        side = "attacca" if self.we_attack else "difende"
+        text = f"{self.ally} {side} · {BATTLE_KINDS.get(self.kind, self.kind)}"
+        if self.round_number:
+            text += f" · round {self.round_number}: {self.attacker_points} a {self.defender_points}"
+        return text
+
+
+def fronts_from(
+    listings: Iterable[dict],
+    members: list[str],
+    home: str,
+    countries: dict[str, str],
+    regions: dict[str, str],
+) -> list[Front]:
+    """Active battles involving ``members``, the home country's first, then newest first."""
+    battles: dict[str, dict] = {}
+    for listing in listings:
+        for b in listing.get("items") or []:
+            if b.get("isActive") and b.get("_id"):
+                battles[b["_id"]] = b
+    member_set, out = set(members), []
+    for bid, b in battles.items():
+        att, dfn = b.get("attacker") or {}, b.get("defender") or {}
+        we_attack = att.get("country") in member_set
+        if not we_attack and dfn.get("country") not in member_set:
+            continue
+        rnd = b.get("currentRound") or {}
+        live = bool(rnd.get("isActive"))
+        ours = att if we_attack else dfn
+        out.append(
+            (
+                ours.get("country") != home,
+                -datetime.fromisoformat(
+                    str(b.get("createdAt", "1970-01-01T00:00:00Z")).replace("Z", "+00:00")
+                ).timestamp(),
+                Front(
+                    battle=BattleInfo(
+                        id=bid,
+                        attacker=countries.get(att.get("country", ""), "?"),
+                        defender=countries.get(dfn.get("country", ""), "?"),
+                        region=regions.get(dfn.get("region", ""), "?"),
+                    ),
+                    we_attack=we_attack,
+                    ally=countries.get(ours.get("country", ""), "?"),
+                    kind=str(b.get("type") or "battaglia"),
+                    round_number=int(rnd["number"]) if live and rnd.get("number") else None,
+                    attacker_points=int(((rnd.get("attacker") or {}).get("points")) or 0),
+                    defender_points=int(((rnd.get("defender") or {}).get("points")) or 0),
+                ),
+            )
+        )
+    return [f for *_, f in sorted(out, key=lambda t: (t[0], t[1]))]
+
+
+async def alliance_fronts(api: Api, mu_id: str) -> tuple[str, list[Front]]:
+    """Name of the MU country's alliance (or of the country if unaligned) and its fronts."""
+    mu = await api.q("mu.getById", {"muId": mu_id})
+    home = str(mu.get("country") or "")
+    country = await api.q("country.getCountryById", {"countryId": home})
+    name, members = str(country.get("name") or "?"), [home]
+    if country.get("allianceId"):
+        alliance = await api.q("alliance.getById", {"allianceId": country["allianceId"]})
+        name = str(alliance.get("name") or name)
+        members = [
+            m["country"]
+            for m in alliance.get("memberCountries") or []
+            if m.get("country") and not m.get("suspended")
+        ] or [home]
+    listings = await api.many(
+        "battle.getBattles", "countryId", members, extra={"isActive": True, "limit": 50}
+    )
+    items = [b for v in listings.values() for b in v.get("items") or []]
+    country_ids = {
+        c
+        for b in items
+        for c in (
+            (b.get("attacker") or {}).get("country"),
+            (b.get("defender") or {}).get("country"),
+        )
+        if c
+    }
+    region_ids = {r for b in items if (r := (b.get("defender") or {}).get("region"))}
+    countries = await api.many("country.getCountryById", "countryId", country_ids)
+    regions = await api.many("region.getById", "regionId", region_ids)
+    return name, fronts_from(
+        listings.values(),
+        members,
+        home,
+        {k: str(v.get("name") or "?") for k, v in countries.items()},
+        {k: str(v.get("name") or "?") for k, v in regions.items()},
     )

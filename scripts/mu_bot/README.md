@@ -10,13 +10,30 @@ validato sugli hit reali e allineato a intel.warera.wiki.
 
 | Comando | Chi | Cosa fa |
 |---|---|---|
-| `/ricognizione battaglia bonus [cibo] [nota]` | comandanti | Apre una ricognizione nel canale. `battaglia`: link o id. `bonus`: il totale "Danni bonus" letto in gioco per il lato su cui combatteremo (0–135). |
-| `/stima battaglia bonus [cibo]` | comandanti | Stima privata (solo tu la vedi) di tutta la MU, senza aprire una ricognizione. |
+| `/ricognizione` | comandanti | Apre una ricognizione nel canale, passo per passo (sotto). |
+| `/stima` | comandanti | Stessi passi, ma è una stima privata (solo tu la vedi) di tutta la MU, senza aprire una ricognizione. |
 | `/collega account` | tutti | Collega il tuo Discord al tuo account WarEra: username o link del profilo. Solo membri della MU. |
 | `/scollega [utente]` | tutti; per gli altri solo i comandanti | Toglie un collegamento. |
 
 **Comandanti**: chi ha uno dei ruoli in `LEADER_ROLE_IDS`, oppure il permesso
 "Gestisci server".
+
+**Passo per passo**: il comando non ha parametri; il bot risponde con un messaggio
+privato che chiede una cosa alla volta.
+
+1. **Battaglia**: menu a tendina con le battaglie attive dei paesi dell'alleanza della MU
+   (P.A.S.T.A., ricavata dalla nazione della MU), prima quelle dell'Italia. Per ognuna:
+   chi attacca o difende, tipo e punteggio del round. Al massimo 25 voci. Per una battaglia
+   che non è nel menu c'è il bottone **Altra battaglia**: si incolla il link o l'id.
+2. **Bonus** (e, per la ricognizione, una **nota** facoltativa): si apre una finestrella; il
+   bonus è il totale "Danni bonus" letto in gioco per il nostro lato, da 0 a 135 (accetta
+   `42`, `42%`, `42,5`).
+3. **Conferma**: riepilogo e **Apri ricognizione** o **Calcola stima**.
+
+Il cibo non si sceglie: la stima usa sempre cookedFish (pesce, 20% di salute).
+
+In ogni passo c'è **Annulla**; dal passo 2 si può cambiare battaglia o bonus. Se non si
+completa entro 10 minuti, la procedura scade.
 
 **Una ricognizione alla volta**: finché quella aperta non viene chiusa, non se ne può
 aprire un'altra; il bot risponde con il link a quella aperta.
@@ -43,7 +60,10 @@ qualcuno sbaglia, un comandante usa `/scollega @utente`.
   due lati, per prudenza) e punteggio;
 - una riga per aderente: ore di pillola rimaste, burst, fino a fine pillola, fino a fine
   round (`*` se la pillola finisce prima del round: si conta solo fino a lì);
-- totali;
+- totali degli aderenti;
+- **pillati che non hanno aderito**: un solo totale (burst, fino a fine pillola, fino a
+  fine round) dei membri della MU con la pillola attiva che non hanno premuto Aderisco,
+  senza dettaglio per player;
 - esclusi perché in debuff (i danni in debuff non si contano), con il tempo che manca;
 - avvisi: inattivo da più di 24 h, cittadinanza diversa dalla MU (il bonus inserito può
   non valere per lui), profili non letti.
@@ -149,3 +169,7 @@ Lo stato (collegamenti e ricognizioni) è tutto in `mu_bot.db`: copialo per un b
 - Si assume che ognuno abbia cibo e munizioni a sufficienza: l'inventario non è leggibile
   senza il login del giocatore.
 - Il bot serve una sola MU e un solo server.
+- Il menu mostra solo le battaglie attive dei paesi dell'alleanza; le altre (per esempio
+  un contratto per un paese terzo) si scelgono con **Altra battaglia** incollando il link.
+- Il totale dei pillati che non hanno aderito legge a ogni aggiornamento i profili di tutta
+  la MU, non solo degli aderenti.

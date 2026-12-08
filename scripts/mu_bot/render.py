@@ -8,7 +8,7 @@ import discord
 
 from mu_bot.store import Recon
 from mu_damage.api import Snapshot
-from mu_damage.model import FOOD_HEALTH_PERCENT
+from mu_damage.model import FOOD_HEALTH_PERCENT, Estimate
 
 MAX_ROWS = 40  # keeps the table well under the 4096-character embed description
 _ID = re.compile(r"\b([0-9a-f]{24})\b")
@@ -60,6 +60,7 @@ def estimate_embed(
     color: discord.Color,
     footer: str,
     empty_text: str,
+    pilled_out: list[Estimate] | None = None,
 ) -> discord.Embed:
     e = discord.Embed(title=title[:256], color=color, timestamp=snap.now)
     rinfo = (
@@ -91,6 +92,19 @@ def estimate_embed(
         totals += f" · fino a fine round **{fmt(sum(x.round.damage for x in active if x.round))}**"
     e.add_field(name=f"Totale ({len(active)} player)", value=totals, inline=False)
 
+    if pilled_out is not None:
+        if pilled_out:
+            out = f"Burst **{fmt(sum(x.burst.damage for x in pilled_out))}**"
+            out += f" · fino a fine pillola **{fmt(sum(x.pill.damage for x in pilled_out))}**"
+            if snap.round:
+                rounds = sum(x.round.damage for x in pilled_out if x.round)
+                out += f" · fino a fine round **{fmt(rounds)}**"
+        else:
+            out = "Nessun altro membro pillato."
+        e.add_field(
+            name=f"Pillati che non hanno aderito ({len(pilled_out)})", value=out, inline=False
+        )
+
     if snap.excluded:
         names = ", ".join(
             f"{x.username} (ancora {hm(snap.debuff_hours_left.get(x.username, 0.0))})"
@@ -106,7 +120,12 @@ def estimate_embed(
     return e
 
 
-def recon_embed(recon: Recon, snap: Snapshot, closed_by: str | None = None) -> discord.Embed:
+def recon_embed(
+    recon: Recon,
+    snap: Snapshot,
+    closed_by: str | None = None,
+    pilled_out: list[Estimate] | None = None,
+) -> discord.Embed:
     status = "aperta" if recon.is_open else f"chiusa{f' da {closed_by}' if closed_by else ''}"
     return estimate_embed(
         title=f"Ricognizione #{recon.id} — {recon.title}",
@@ -115,6 +134,7 @@ def recon_embed(recon: Recon, snap: Snapshot, closed_by: str | None = None) -> d
         color=OPEN_COLOR if recon.is_open else CLOSED_COLOR,
         footer=f"Ricognizione {status}",
         empty_text="Nessuna adesione conteggiata. Premi **Aderisco** per entrare.",
+        pilled_out=pilled_out,
     )
 
 
