@@ -489,6 +489,12 @@ def normalize_production_bonus(payload: object) -> tuple[ProductionBonus, list[s
 
 
 # --------------------------------------------------------------------------- world
+def _ranking_value(record: Record, key: str) -> float | None:
+    rankings = record.child("rankings")
+    entry = rankings.child(key) if rankings else None
+    return _number(entry, "value") if entry else None
+
+
 def normalize_country(
     payload: object,
     *,
@@ -513,8 +519,9 @@ def normalize_country(
         government_type=_text(record, "govType"),
         ruling_party_id=_ident(record, "rulingParty"),
         taxes=taxes,
-        daily_income=_numeric_map(record, "income"),
+        hourly_income=_numeric_map(record, "income"),
         treasury=_number(record, "money"),
+        wealth=_ranking_value(record, "countryWealth"),
         unrest_bar=_number(unrest, "bar") if unrest else None,
         unrest_bar_max=_number(unrest, "barMax") if unrest else None,
         wars_with=_id_list(record, "warsWith", "wars_with"),
@@ -574,7 +581,7 @@ def normalize_region_detail(
         residents=_integer(record, "residents"),
         development=_number(record, "development"),
         base_development=_number(record, "baseDevelopment"),
-        daily_income=_numeric_map(record, "income"),
+        hourly_income=_numeric_map(record, "income"),
         strategic_resource=_text(record, "strategicResource"),
         company_count=_integer(record, "companyCount"),
         employee_count=_integer(record, "employeeCount"),

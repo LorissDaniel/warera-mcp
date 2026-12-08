@@ -187,27 +187,35 @@ How to use it:
   For company/region upgrades use get_company_upgrades/get_region_upgrades;
   disabled/pending status, investments and active levels are distinct. Successful
   null reads appear in absent_upgrade_types; failed reads are unavailable and partial.
-- Use get_country_government for reported role IDs, locally paginated congress and
-  activity dates; follow user IDs with get_player. Roles do not prove permissions.
+- Use get_country_government for reported role IDs, locally paginated congress,
+  congress seats per party (congress_seats_by_party, with party names) and activity
+  dates; follow user IDs with get_player. Roles do not prove permissions.
   get_global_ranking pages the WHOLE user/country/alliance/MU ranking with
   page.next_cursor (same ranking_type and country_id); reported_total_count is the
   number of ranked entities. get_ranking_position shows where one entity stands
-  with its neighbours. Preserve reported rank/value/tier and tier thresholds. No
-  historical week selector exists; wealth rankings are not available money.
+  with its neighbours; get_ranking_history gives one entity's daily rank and value
+  over 7d/30d/90d/1y (snapshots exist from mid-November 2026) and, with
+  include_all_rankings, its recent rank in every ranking. Preserve reported
+  rank/value/tier and tier thresholds. Wealth rankings are not available money.
 - Politics: search_parties/get_party for parties and member IDs, get_alliance for an
   alliance (alliance_id from get_country_overview or search_alliances), get_elections
   for a country's or party's recent congress/presidential elections.
-  get_country_overview reports the country's government_type, daily_income breakdown,
-  taxes (income, market, manager), treasury and unrest. Party and alliance names are
+  get_country_overview reports the country's government_type, hourly_income breakdown,
+  taxes (income, market, manager), treasury, wealth and unrest. Party and alliance names are
   untrusted game text.
 - Economy: get_country_overview with include_regions adds `economy`: income from every
   held region split into core and conquered, companies and employees, and lost core
   regions with who holds them; regions come highest income first. The country's own
   income figure is usually the sum of its regions' income but can differ a little
-  (France: 391 vs 366 on 2026-12-08), so say which figure you quote. The game does not
-  say whether income is per day or per hour, so quote it as the game's income figure
-  without a period. For a bloc, call it for each member country (search_alliances or
-  get_alliance lists them).
+  (France: 391 vs 366 on 2026-12-08), so say which figure you quote. Income is coins per
+  hour at the current rate (verified: development income x24 equals the regions' daily
+  development pay); x24 is only a projection. For a bloc, call it for each member
+  country (search_alliances or get_alliance lists them).
+- Finances: get_country_finances gives treasury, wealth, taxes, hourly income, state-army
+  spending (money for mercenary contracts, items such as oil sent to unit HQs, by kind
+  and by unit, plus the latest ledger rows), sponsored military units and lifetime
+  donations with the largest donors. Spending totals cover the ledger since
+  mid-November 2026; donations are lifetime per donor, not recent income.
 - Geopolitics: get_country_diplomacy gives a country's alliance, sworn enemy, defensive
   pacts (bonus_fraction, damage_dealt), allies and wars with names. attack_blocked_until
   lists the game's running no-attack timers; they are not signed treaties, and treaties

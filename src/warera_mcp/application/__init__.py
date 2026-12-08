@@ -18,6 +18,7 @@ from warera_mcp.application.companies import CompanyService
 from warera_mcp.application.discovery import DiscoveryService
 from warera_mcp.application.equipment import EquipmentService
 from warera_mcp.application.events import EventService
+from warera_mcp.application.finances import FinanceService
 from warera_mcp.application.game_configuration import GameConfigurationService
 from warera_mcp.application.geopolitics import GeopoliticsService
 from warera_mcp.application.global_rankings import GlobalRankingService
@@ -46,6 +47,7 @@ class Services:
     mercenary_auctions: MercenaryAuctionService
     governments: GovernmentService
     geopolitics: GeopoliticsService
+    finances: FinanceService
     global_rankings: GlobalRankingService
     workforce: WorkforceService
     transactions: TransactionService
@@ -77,6 +79,7 @@ def build_services(runtime: ServiceRuntime) -> Services:
         global_rankings=GlobalRankingService(caller, runtime),
         governments=GovernmentService(caller, runtime),
         geopolitics=GeopoliticsService(caller, runtime),
+        finances=FinanceService(caller, runtime),
         mercenary_auctions=MercenaryAuctionService(caller, runtime),
         battle_details=BattleDetailService(caller, runtime),
         equipment=EquipmentService(caller, runtime, resolver),

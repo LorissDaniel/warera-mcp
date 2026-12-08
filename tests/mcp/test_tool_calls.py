@@ -323,7 +323,13 @@ def test_get_country_overview_economy_splits_core_conquered_and_lost(
     seed_public_routes(stub)
     stub.route(
         "country.getCountryById",
-        {"_id": "c1", "name": "Italy", "money": 250.5, "taxes": {"income": 10}},
+        {
+            "_id": "c1",
+            "name": "Italy",
+            "money": 250.5,
+            "taxes": {"income": 10},
+            "rankings": {"countryWealth": {"value": 9000.0, "rank": 3}},
+        },
     )
 
     def region(rid: str, owner: str, initial: str, total: float, dev: float) -> dict[str, Any]:
@@ -371,7 +377,8 @@ def test_get_country_overview_economy_splits_core_conquered_and_lost(
         lost = economy["lost_core_regions"]
         assert [(r["id"], r["held_by_name"]) for r in lost] == [("r3", "Gaul")]
         assert economy["lost_core_income"] == pytest.approx(4.0)
-        assert any("per day or per hour" in w for w in payload["warnings"])
+        assert payload["country"]["wealth"] == pytest.approx(9000.0)
+        assert any("coins per hour" in w for w in payload["warnings"])
 
     run_mcp(settings, stub, scenario)
 

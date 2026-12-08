@@ -20,17 +20,17 @@ from warera_mcp.mcp_server.tools.base import (
 )
 
 GET_COUNTRY_OVERVIEW_DESCRIPTION = (
-    "Get selected verified facts about a country (taxes, income breakdown, treasury, "
-    "development, unrest) plus, optionally, its regions. With include_regions it also returns "
-    "an economy summary over every held region: income split into core and conquered regions, "
-    "companies and employees, and the country's core regions now held by others. Regions are "
-    "listed highest income first. Names are matched exactly and case-insensitively, and this "
-    "is a current snapshot only. It does not report war relationships — use get_country_wars "
-    "for those."
+    "Get selected verified facts about a country (taxes, hourly income breakdown, treasury, "
+    "wealth, development, unrest) plus, optionally, its regions. With include_regions it also "
+    "returns an economy summary over every held region: income split into core and conquered "
+    "regions, companies and employees, and the country's core regions now held by others. Regions "
+    "are listed highest income first. Names are matched exactly and case-insensitively, and this "
+    "is a current snapshot only. It does not report war relationships — use get_country_wars for "
+    "those."
 )
 
 GET_REGION_DESCRIPTION = (
-    "Get a region's detail by id or exact name: population, residents, development, daily "
+    "Get a region's detail by id or exact name: population, residents, development, hourly "
     "income breakdown, strategic resource, company/employee counts, climate and optionally its "
     "country. Region names repeat across countries, so ambiguous matches are "
     "rejected and reported instead of guessed. It does not recommend where to build."

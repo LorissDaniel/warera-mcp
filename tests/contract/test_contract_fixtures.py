@@ -16,6 +16,7 @@ from typing import Any
 
 import pytest
 
+from warera_mcp.application.finances import _mu_names, expense_totals, sponsorships
 from warera_mcp.application.geopolitics import (
     alliance_summary,
     defensive_pacts,
@@ -23,6 +24,8 @@ from warera_mcp.application.geopolitics import (
     strategic_skill_bonuses,
     unrest_contributions,
 )
+from warera_mcp.application.global_rankings import history_points, recent_ranks
+from warera_mcp.application.governments import congress_seats
 from warera_mcp.application.resources import quantity_map
 from warera_mcp.domain.article_normalization import normalize_article
 from warera_mcp.domain.extended_normalization import (
@@ -183,6 +186,18 @@ NORMALIZERS: dict[str, Callable[[Any], Any]] = {
     "article.getArticleLiteById": normalize_article,
     "gameConfig.getGameConfig": lambda data: data,
     "gameConfig.getDates": lambda data: data,
+    "government.getCongressSeats": congress_seats,
+    "stateArmyExpense.getOverview": expense_totals,
+    "stateArmyExpense.getLedger": lambda data: [
+        require_object(row).opt_str("kind") for row in data["items"]
+    ],
+    "muSponsorship.getByCountry": lambda data: sponsorships(data, _mu_names(data)),
+    "donation.getTotalDonations": lambda data: require_object(data).required_num("totalAmount"),
+    "donation.getManyPaginated": lambda data: [
+        require_object(row).required_num("amount") for row in data["items"]
+    ],
+    "rankingSnapshot.getHistory": history_points,
+    "rankingSnapshot.getEntityRecentRanks": recent_ranks,
 }
 
 
@@ -312,10 +327,10 @@ def test_live_v027_country_region_and_bonus_shapes() -> None:
     country = NORMALIZERS["country.getCountryById"](_live("country.getCountryById")["data"])
     assert country.government_type
     assert country.population is not None and country.development is not None
-    assert country.daily_income and "total" in country.daily_income
+    assert country.hourly_income and "total" in country.hourly_income
     assert set(country.taxes or {}) >= {"income", "market", "manager"}
     region = NORMALIZERS["region.getById"](_live("region.getById")["data"])
-    assert region.strategic_resource and region.daily_income
+    assert region.strategic_resource and region.hourly_income
     assert region.employee_count is not None and region.company_count is not None
     bonus = NORMALIZERS["company.getProductionBonus"](_live("company.getProductionBonus")["data"])
     assert set(bonus.components) == {"strategic", "deposit"}

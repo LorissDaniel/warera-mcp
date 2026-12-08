@@ -181,6 +181,13 @@ class MercenaryAuctionsResult(ToolResult):
     partial: bool = False
 
 
+class CongressPartySeats(DomainModel):
+    party_id: str | None = None
+    party_name: str | None = None
+    seats: int
+    members_who_left_party: int = 0
+
+
 class GovernmentResult(ToolResult):
     id: str
     country_id: str
@@ -193,6 +200,8 @@ class GovernmentResult(ToolResult):
     activity_dates: dict[str, UtcDateTime] = Field(default_factory=dict)
     announcement_created_ats: list[UtcDateTime] | None = None
     dates_truncated: bool = False
+    congress_seats_total: int | None = None
+    congress_seats_by_party: list[CongressPartySeats] | None = None
 
 
 class GlobalRankingEntry(DomainModel):
@@ -369,6 +378,29 @@ class RankingPositionResult(ToolResult):
     entity_id: str
     entity_entry: GlobalRankingEntry | None = None
     neighbours: list[GlobalRankingEntry]
+
+
+class RankingHistoryPoint(DomainModel):
+    day: str
+    rank: int | None = None
+    value: float | None = None
+    ranked_count: int | None = None
+
+
+class RankingHistoryResult(ToolResult):
+    ranking_type: str
+    entity_type: str
+    entity_id: str
+    range: str
+    points: list[RankingHistoryPoint]
+    first_value: float | None = None
+    last_value: float | None = None
+    value_change: float | None = None
+    value_change_fraction: float | None = None
+    best_rank: int | None = None
+    worst_rank: int | None = None
+    recent_days: list[str] | None = None
+    recent_ranks: dict[str, list[int | None]] | None = None
 
 
 class Transaction(DomainModel):

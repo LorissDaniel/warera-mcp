@@ -142,7 +142,7 @@ def test_region_detail_projects_v027_population_income_and_resource() -> None:
         }
     )
     assert (detail.population, detail.current_population, detail.residents) == (19, 13, 12)
-    assert detail.daily_income == {"development": 1.08, "employeeIncomeTax": 0.94, "total": 2.9}
+    assert detail.hourly_income == {"development": 1.08, "employeeIncomeTax": 0.94, "total": 2.9}
     assert detail.strategic_resource == "rareEarths"
     assert detail.initial_country_id == "c2"
     assert (detail.employee_count, detail.company_count) == (158, 78)

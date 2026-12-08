@@ -15,6 +15,15 @@ Aligned with WarEra v0.27–v0.28 (verified against the live API on 2026-12-07).
   `get_country_unrest` (unrest bar and contributions) and `get_combat_buffs` (pill
   buffs/debuffs across a country's or an alliance's players, with expiries, units and
   strongest affected players).
+- **Added** `get_country_finances`: treasury, wealth, taxes, hourly income, state-army
+  spending (by kind, by unit, latest ledger rows), sponsored military units and
+  lifetime donations with the largest donors.
+- **Added** `get_ranking_history`: daily rank and value of a country, player, alliance or
+  MU over 7d/30d/90d/1y, optionally with its recent rank in every ranking.
+- `get_country_government` now counts congress seats per party, with party names.
+- **Renamed** `daily_income` to `hourly_income` in country and region results: the game's
+  income figures are coins per hour (verified against the regions' daily development
+  pay). Country results also report `wealth` (the countryWealth ranking value).
 - `get_country_overview` now reports the country's `treasury`. With `include_regions`
   it adds an `economy` summary over every held region (income split into core and
   conquered regions, income breakdown, companies, employees, and core regions now held

@@ -143,3 +143,37 @@ def register(mcp: FastMCP) -> None:
         rank = result.entity_entry.rank if result.entity_entry else None
         summary = f"{entity_id} rank {rank}" if rank is not None else f"{entity_id} not ranked"
         return respond(ctx, result, "get_ranking_position", summary)
+
+    @mcp.tool(
+        name="get_ranking_history",
+        annotations=READ_ONLY_ANNOTATIONS,
+        description=(
+            "Get one entity's daily history in a global ranking (country, player, alliance "
+            "or MU ID matching ranking_type) over 7d, 30d, 90d or 1y: rank and value per day, "
+            "first/last value, change and best/worst rank. include_all_rankings adds the "
+            "entity's rank in every other ranking for about the last 11 days. Use it for "
+            "trends such as a country's wealth or development over time; it does not give "
+            "intraday values."
+        ),
+    )
+    @tool_errors("get_ranking_history")
+    async def get_ranking_history(
+        ctx: ToolContext,
+        player_context: PlayerContextInput,
+        ranking_type: GlobalRankingType,
+        entity_id: RequiredIdentifier,
+        range: Literal["7d", "30d", "90d", "1y"] = "30d",
+        include_all_rankings: bool = False,
+    ) -> CallToolResult:
+        result = await runtime_of(ctx).services.global_rankings.get_ranking_history(
+            ranking_type=ranking_type,
+            entity_id=entity_id,
+            range_=range,
+            include_all_rankings=include_all_rankings,
+            credentials=player_context_credentials(player_context),
+            correlation_id=call_id(ctx),
+        )
+        summary = f"{len(result.points)} daily points of {ranking_type} for {entity_id}"
+        if result.value_change_fraction is not None:
+            summary += f" ({result.value_change_fraction:+.0%})"
+        return respond(ctx, result, "get_ranking_history", summary)

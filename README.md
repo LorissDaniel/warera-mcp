@@ -99,11 +99,11 @@ After updates, restart or reconnect the MCP server so the client refreshes its t
 | Discovery | `get_country_players`, `search_entities` |
 | World | `get_country_overview`, `get_country_wars`, `get_region`, `get_region_upgrades`, `get_country_government` |
 | Politics | `search_parties`, `get_party`, `get_alliance`, `get_elections` |
-| Geopolitics | `get_country_diplomacy`, `search_alliances`, `get_strategic_resources`, `get_country_unrest`, `get_combat_buffs` |
+| Geopolitics | `get_country_diplomacy`, `search_alliances`, `get_strategic_resources`, `get_country_unrest`, `get_combat_buffs`, `get_country_finances` |
 | Market | `get_item_catalog`, `get_market_price`, `get_market_prices`, `search_market` |
 | Battles | `search_battles`, `get_battle`, `get_battle_ranking`, `get_round`, `get_round_hits`, `get_battle_orders`, `get_battle_loot` |
 | Mercenaries | `search_mercenary_auctions` |
-| Rankings | `get_global_ranking`, `get_ranking_position` |
+| Rankings | `get_global_ranking`, `get_ranking_position`, `get_ranking_history` |
 | Jobs | `get_manager_market`, `get_company_manager` |
 | Transactions | `search_transactions` |
 | Military units | `search_military_units`, `get_military_unit`, `get_military_unit_members`, `get_military_unit_investments`, `get_military_unit_ranking`, `get_military_unit_upgrades` |
@@ -357,8 +357,9 @@ v0.27, a `NOT_FOUND` answer); it does not infer a zero level.
 Use company/region tools for context and game configuration for supported upgrade costs/effects.
 
 `get_country_government(country_id=..., offset=0, limit=10)` returns president/minister
-user IDs, a locally paginated congress roster and reported activity dates. `congress_member_count`
-covers the returned roster; a missing roster is unknown. Follow the user IDs with
+user IDs, a locally paginated congress roster, congress seats per party
+(`congress_seats_by_party`, with party names) and reported activity dates.
+`congress_member_count` covers the returned roster; a missing roster is unknown. Follow the user IDs with
 `get_player`. These references describe reported roles, not independently verified permissions.
 
 ### Parties, alliances and elections
@@ -395,6 +396,16 @@ them. It does not suggest which regions to conquer next.
 how full it is, the revolution cooldown and one page of 10 recent contributions. The sign
 of a contribution is the game's own: positive values push toward revolution, negative
 values push back (observed, not documented).
+
+`get_country_overview(country_id=..., include_regions=true)` adds an `economy` summary:
+income from every held region split into core and conquered, the income breakdown,
+companies, employees and the country's core regions now held by others. Income values
+are coins per hour at the game's current rate.
+
+`get_country_finances(country_id=...)` returns treasury, wealth, taxes, hourly income,
+state-army spending (by kind, biggest units, latest ledger rows), sponsored military
+units and lifetime donations with the largest donors. Spending totals start with the
+ledger in mid-November 2026.
 
 `get_combat_buffs(country_id=...)` or `get_combat_buffs(alliance_id=...)` scans every
 citizen's public profile for an active pill buff (+60% attack observed) or the debuff
@@ -443,7 +454,9 @@ alliance and MU ranking types; follow `page.next_cursor` with the same type and 
 `country_id` restricts user and MU rankings to one country. It preserves entity IDs, reported
 rank/value/tier, tier thresholds, `reported_total_count` and the ranking update time.
 `get_ranking_position(ranking_type=..., entity_id=...)` returns one entity's entry and
-its neighbours without paging. There is no automatic profile fan-out. For MU name
+its neighbours without paging. `get_ranking_history(ranking_type=..., entity_id=...,
+range="30d")` returns the entity's daily rank and value with the change over the period;
+`include_all_rankings=true` adds its recent rank in every other ranking. There is no automatic profile fan-out. For MU name
 expansion use `get_military_unit_ranking`. Wealth rankings are not spendable inventory.
 
 ### Manager jobs and API-key transactions

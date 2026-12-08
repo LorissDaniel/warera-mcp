@@ -279,10 +279,10 @@ class WorldService:
                 "region the country holds, not only the listed page"
             )
         warnings.append(
-            "income figures (daily_income, income_total) are the game's own region and "
-            "country income values; the game does not document whether they are per day "
-            "or per hour, so do not convert them to a period. treasury is the country's "
-            "current money balance"
+            "income figures (hourly_income, income_total) are the game's current coins per "
+            "hour; the rate moves during the day, so x24 is a projection, not a daily total. "
+            "treasury is the country's money balance; wealth is the game's countryWealth "
+            "ranking value, a different and larger measure"
         )
 
         return GetCountryOverviewResult(

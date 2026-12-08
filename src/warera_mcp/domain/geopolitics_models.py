@@ -151,3 +151,57 @@ class CombatBuffScanResult(ToolResult):
     strongest_buffed: list[BuffedPlayer] = Field(default_factory=list)
     strongest_debuffed: list[BuffedPlayer] = Field(default_factory=list)
     partial: bool = False
+
+
+class ArmyExpenseTotal(DomainModel):
+    kind: str
+    quantity: float | None = None
+    money: float | None = None
+
+
+class ArmyExpenseByUnit(ArmyExpenseTotal):
+    mu_id: str
+    mu_name: str | None = None
+
+
+class ArmyExpenseEntry(ArmyExpenseTotal):
+    day: str | None = None
+    at: UtcDateTime | None = None
+    mu_id: str | None = None
+    mu_name: str | None = None
+    item_code: str | None = None
+
+
+class MuSponsorship(DomainModel):
+    mu_id: str
+    mu_name: str | None = None
+    members_count: int | None = None
+    hq_level: int | None = None
+    status: str | None = None
+    since: UtcDateTime | None = None
+
+
+class Donor(DomainModel):
+    user_id: str
+    amount: float | None = None
+    first_donation_at: UtcDateTime | None = None
+    last_donation_at: UtcDateTime | None = None
+
+
+class CountryFinancesResult(ToolResult):
+    country: CountryLink
+    treasury: float | None = None
+    wealth: float | None = None
+    taxes: dict[str, float] | None = None
+    hourly_income: dict[str, float] | None = None
+    projected_daily_income: float | None = None
+    army_spending_by_kind: list[ArmyExpenseTotal] = Field(default_factory=list)
+    army_spending_by_unit: list[ArmyExpenseByUnit] = Field(default_factory=list)
+    recent_army_expenses: list[ArmyExpenseEntry] = Field(default_factory=list)
+    active_sponsorships: list[MuSponsorship] = Field(default_factory=list)
+    offered_sponsorships: int = 0
+    past_sponsorships: int = 0
+    donations_total: float | None = None
+    donor_count: int | None = None
+    top_donors: list[Donor] = Field(default_factory=list)
+    partial: bool = False

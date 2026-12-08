@@ -1,0 +1,444 @@
+{
+ "version": 1,
+ "provenance": "live-capture",
+ "note": "Anonymized live GET captures from api2.warera.io on 2026-12-08 (game v0.28.6-beta). IDs, names and cursors replaced; values and shapes kept; long lists trimmed.",
+ "entries": [
+  {
+   "procedure": "government.getCongressSeats",
+   "auth": "PUBLIC",
+   "input": {
+    "countryId": "anon-fin-1"
+   },
+   "data": [
+    {
+     "user": "anon-fin-2",
+     "party": "anon-fin-3",
+     "hasLeftParty": false
+    },
+    {
+     "user": "anon-fin-4",
+     "party": "anon-fin-3",
+     "hasLeftParty": false
+    },
+    {
+     "user": "anon-fin-5",
+     "party": "anon-fin-6",
+     "hasLeftParty": false
+    },
+    {
+     "user": "anon-fin-7",
+     "party": "anon-fin-6",
+     "hasLeftParty": false
+    },
+    {
+     "user": "anon-fin-8",
+     "party": "anon-fin-6",
+     "hasLeftParty": false
+    },
+    {
+     "user": "anon-fin-9",
+     "party": "anon-fin-6",
+     "hasLeftParty": false
+    }
+   ]
+  },
+  {
+   "procedure": "stateArmyExpense.getOverview",
+   "auth": "PUBLIC",
+   "input": {
+    "countryId": "anon-fin-1"
+   },
+   "data": {
+    "byKind": [
+     {
+      "kind": "contract",
+      "quantity": 0,
+      "money": 13897.564400000001
+     },
+     {
+      "kind": "hqOil",
+      "quantity": 30590,
+      "money": 0
+     },
+     {
+      "kind": "sponsorLaw",
+      "quantity": 23342,
+      "money": 0
+     }
+    ],
+    "byUnit": [
+     {
+      "mu": "anon-fin-10",
+      "kind": "hqOil",
+      "quantity": 4470,
+      "money": 0
+     },
+     {
+      "mu": "anon-fin-11",
+      "kind": "hqOil",
+      "quantity": 4540,
+      "money": 0
+     },
+     {
+      "mu": "anon-fin-12",
+      "kind": "sponsorLaw",
+      "quantity": 3330,
+      "money": 0
+     },
+     {
+      "mu": "anon-fin-13",
+      "kind": "hqOil",
+      "quantity": 3480,
+      "money": 0
+     }
+    ],
+    "byDay": []
+   }
+  },
+  {
+   "procedure": "stateArmyExpense.getLedger",
+   "auth": "PUBLIC",
+   "input": {
+    "countryId": "anon-fin-1",
+    "limit": 3
+   },
+   "data": {
+    "items": [
+     {
+      "_id": "anon-fin-14",
+      "day": "2026-12-08",
+      "country": "anon-fin-1",
+      "kind": "hqOil",
+      "mu": "anon-fin-12",
+      "__v": 0,
+      "at": "2026-12-08T08:00:04.309Z",
+      "createdAt": "2026-12-08T00:00:07.312Z",
+      "itemCode": "oil",
+      "quantity": 90,
+      "updatedAt": "2026-12-08T08:00:04.309Z"
+     },
+     {
+      "_id": "anon-fin-15",
+      "mu": "anon-fin-11",
+      "kind": "hqOil",
+      "country": "anon-fin-1",
+      "day": "2026-12-08",
+      "__v": 0,
+      "at": "2026-12-08T08:00:04.217Z",
+      "createdAt": "2026-12-08T00:00:07.206Z",
+      "itemCode": "oil",
+      "quantity": 90,
+      "updatedAt": "2026-12-08T08:00:04.217Z"
+     },
+     {
+      "_id": "anon-fin-16",
+      "day": "2026-12-08",
+      "country": "anon-fin-1",
+      "kind": "hqOil",
+      "mu": "anon-fin-10",
+      "__v": 0,
+      "at": "2026-12-08T08:00:04.197Z",
+      "createdAt": "2026-12-08T00:00:07.185Z",
+      "itemCode": "oil",
+      "quantity": 90,
+      "updatedAt": "2026-12-08T08:00:04.197Z"
+     }
+    ],
+    "nextCursor": "cursor-anon"
+   }
+  },
+  {
+   "procedure": "muSponsorship.getByCountry",
+   "auth": "PUBLIC",
+   "input": {
+    "countryId": "anon-fin-1"
+   },
+   "data": {
+    "active": [
+     {
+      "_id": "anon-fin-17",
+      "country": "anon-fin-1",
+      "mu": "anon-fin-12",
+      "law": "anon-fin-18",
+      "status": "active",
+      "offeredAt": "2026-11-16T21:36:54.948Z",
+      "kickedUsers": [],
+      "live": true,
+      "createdAt": "2026-11-16T21:36:54.949Z",
+      "updatedAt": "2026-11-16T21:42:13.836Z",
+      "__v": 0,
+      "acceptedAt": "2026-11-16T21:42:13.835Z",
+      "acceptedBy": "anon-fin-19"
+     },
+     {
+      "_id": "anon-fin-20",
+      "country": "anon-fin-1",
+      "mu": "anon-fin-11",
+      "law": "anon-fin-21",
+      "status": "active",
+      "offeredAt": "2026-11-19T06:06:58.881Z",
+      "kickedUsers": [],
+      "live": true,
+      "createdAt": "2026-11-19T06:06:58.881Z",
+      "updatedAt": "2026-11-19T10:17:36.427Z",
+      "__v": 0,
+      "acceptedAt": "2026-11-19T10:17:36.427Z",
+      "acceptedBy": "anon-fin-22"
+     }
+    ],
+    "offered": [],
+    "past": [],
+    "mus": {
+     "anon-fin-11": {
+      "name": "Anonymized name",
+      "membersCount": 25,
+      "hqLevel": 4
+     },
+     "anon-fin-12": {
+      "name": "Anonymized name",
+      "membersCount": 24,
+      "hqLevel": 4
+     }
+    }
+   }
+  },
+  {
+   "procedure": "donation.getTotalDonations",
+   "auth": "PUBLIC",
+   "input": {
+    "countryId": "anon-fin-1"
+   },
+   "data": {
+    "totalAmount": 1988458.7621652633,
+    "donorCount": 1146
+   }
+  },
+  {
+   "procedure": "donation.getManyPaginated",
+   "auth": "PUBLIC",
+   "input": {
+    "countryId": "anon-fin-1",
+    "limit": 3
+   },
+   "data": {
+    "items": [
+     {
+      "_id": "anon-fin-23",
+      "userId": "anon-fin-24",
+      "partyId": null,
+      "countryId": "anon-fin-1",
+      "muId": null,
+      "__v": 0,
+      "amount": 83302.024,
+      "createdAt": "2026-03-03T05:48:15.595Z",
+      "updatedAt": "2026-11-15T10:06:11.195Z"
+     },
+     {
+      "_id": "anon-fin-25",
+      "userId": "anon-fin-26",
+      "muId": null,
+      "countryId": "anon-fin-1",
+      "partyId": null,
+      "__v": 0,
+      "amount": 66000,
+      "createdAt": "2026-02-11T21:35:19.077Z",
+      "updatedAt": "2026-12-07T05:45:30.230Z"
+     },
+     {
+      "_id": "anon-fin-27",
+      "userId": "anon-fin-28",
+      "muId": null,
+      "countryId": "anon-fin-1",
+      "partyId": null,
+      "__v": 0,
+      "amount": 64200,
+      "createdAt": "2026-02-11T21:35:07.966Z",
+      "updatedAt": "2026-12-08T00:08:45.802Z"
+     }
+    ],
+    "nextCursor": "cursor-anon"
+   }
+  },
+  {
+   "procedure": "rankingSnapshot.getHistory",
+   "auth": "PUBLIC",
+   "input": {
+    "rankingType": "countryWealth",
+    "entityId": "anon-fin-1",
+    "range": "7d"
+   },
+   "data": [
+    {
+     "day": "2026-12-01",
+     "rank": 38,
+     "value": 31731.3655683006,
+     "count": 181
+    },
+    {
+     "day": "2026-12-02",
+     "rank": 40,
+     "value": 33675.72400714481,
+     "count": 181
+    },
+    {
+     "day": "2026-12-03",
+     "rank": 37,
+     "value": 33933.719672878426,
+     "count": 181
+    },
+    {
+     "day": "2026-12-04",
+     "rank": 35,
+     "value": 34585.233743949044,
+     "count": 181
+    },
+    {
+     "day": "2026-12-05",
+     "rank": 42,
+     "value": 29687.38802499252,
+     "count": 181
+    },
+    {
+     "day": "2026-12-06",
+     "rank": 22,
+     "value": 46204.11978734867,
+     "count": 181
+    },
+    {
+     "day": "2026-12-07",
+     "rank": 13,
+     "value": 67485.84763531983,
+     "count": 181
+    }
+   ]
+  },
+  {
+   "procedure": "rankingSnapshot.getEntityRecentRanks",
+   "auth": "PUBLIC",
+   "input": {
+    "entityId": "anon-fin-1"
+   },
+   "data": {
+    "days": [
+     "2026-11-28",
+     "2026-11-29",
+     "2026-11-30",
+     "2026-12-01",
+     "2026-12-02",
+     "2026-12-03",
+     "2026-12-04",
+     "2026-12-05",
+     "2026-12-06",
+     "2026-12-07",
+     "2026-12-08"
+    ],
+    "ranks": {
+     "weeklyCountryDamages": [
+      2,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      null
+     ],
+     "weeklyCountryDamagesPerCitizen": [
+      37,
+      38,
+      26,
+      28,
+      30,
+      31,
+      30,
+      29,
+      29,
+      34,
+      null
+     ],
+     "countryRegionDiff": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      null
+     ],
+     "countryDevelopment": [
+      4,
+      4,
+      4,
+      4,
+      3,
+      3,
+      2,
+      2,
+      2,
+      2,
+      null
+     ],
+     "countryActivePopulation": [
+      5,
+      5,
+      5,
+      5,
+      5,
+      6,
+      6,
+      7,
+      7,
+      7,
+      null
+     ],
+     "countryDamages": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      null
+     ],
+     "countryWealth": [
+      61,
+      83,
+      54,
+      38,
+      40,
+      37,
+      35,
+      42,
+      22,
+      13,
+      null
+     ],
+     "countryBounty": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      2,
+      2,
+      2,
+      null
+     ]
+    }
+   }
+  }
+ ]
+}

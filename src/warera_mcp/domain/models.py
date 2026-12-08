@@ -302,8 +302,9 @@ class CountryFacts(DomainModel):
     government_type: str | None = None
     ruling_party_id: str | None = None
     taxes: dict[str, float] | None = None
-    daily_income: dict[str, float] | None = None
+    hourly_income: dict[str, float] | None = None
     treasury: float | None = None
+    wealth: float | None = None
     unrest_bar: float | None = None
     unrest_bar_max: float | None = None
     wars_with: list[str] | None = None
@@ -389,7 +390,7 @@ class RegionDetail(DomainModel):
     residents: int | None = None
     development: float | None = None
     base_development: float | None = None
-    daily_income: dict[str, float] | None = None
+    hourly_income: dict[str, float] | None = None
     strategic_resource: str | None = None
     company_count: int | None = None
     employee_count: int | None = None
