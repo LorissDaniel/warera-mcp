@@ -19,11 +19,13 @@ from warera_mcp.application.common import (
 from warera_mcp.auth.credentials import PlayerRequestContext
 from warera_mcp.domain.models import (
     BattleSummary,
+    CountryEconomy,
     CountryFacts,
     CountryRef,
     GetCountryOverviewResult,
     GetCountryWarsResult,
     GetRegionResult,
+    LostCoreRegion,
     OpponentCountry,
     PageInfo,
     RegionSummary,
@@ -87,6 +89,52 @@ def _region_records(payload: object) -> list[Record]:
         merged.setdefault("_id", region_id)
         records.append(Record(merged, path="$.regions"))
     return records
+
+
+def country_economy(
+    owned: Sequence[Record],
+    summaries: Sequence[RegionSummary],
+    lost: Sequence[Record],
+    names: dict[str, str],
+) -> CountryEconomy:
+    """Total region income and workforce, split into core and conquered regions."""
+    economy = CountryEconomy(region_count=len(summaries))
+    breakdown: dict[str, float] = {}
+    for record in owned:
+        components = record.child("income")
+        for key, value in components.data.items() if components else []:
+            number = record_of({"v": value}).num("v")
+            if number is not None and key != "total":
+                breakdown[key] = breakdown.get(key, 0) + number
+    for region in summaries:
+        income: float = region.income_total or 0
+        economy.income_total += income
+        economy.company_count += region.company_count or 0
+        economy.employee_count += region.employee_count or 0
+        if region.is_core is False:
+            economy.conquered_region_count += 1
+            economy.conquered_income += income
+        else:
+            economy.core_region_count += 1
+            economy.core_income += income
+    economy.income_breakdown = {key: round(value, 4) for key, value in breakdown.items()}
+    for record in lost:
+        summary = normalize_region_summary(record.data)
+        holder = _region_country_id(record)
+        economy.lost_core_regions.append(
+            LostCoreRegion(
+                id=summary.id,
+                name=summary.name,
+                held_by_country_id=holder,
+                held_by_name=names.get(holder or ""),
+                income_total=summary.income_total,
+            )
+        )
+        economy.lost_core_income += summary.income_total or 0
+    economy.lost_core_regions.sort(key=lambda region: -(region.income_total or 0))
+    for name in ("income_total", "core_income", "conquered_income", "lost_core_income"):
+        setattr(economy, name, round(getattr(economy, name), 4))
+    return economy
 
 
 class WorldService:
@@ -184,6 +232,7 @@ class WorldService:
 
         regions: list[RegionSummary] | None = None
         regions_page: PageInfo | None = None
+        economy: CountryEconomy | None = None
         if include_regions:
             region_read = await self._caller.read(
                 operation,
@@ -193,21 +242,54 @@ class WorldService:
                 correlation_id=correlation_id,
             )
             reads.append(region_read)
-            matching = [
+            records = _region_records(region_read.data)
+            matching = [record for record in records if _region_country_id(record) == facts.id]
+            summaries = sorted(
+                (normalize_region_summary(record.data) for record in matching),
+                key=lambda region: -(region.income_total or 0),
+            )
+            lost = [
                 record
-                for record in _region_records(region_read.data)
-                if _region_country_id(record) == facts.id
+                for record in records
+                if extract_ident(record.raw("initialCountry")) == facts.id
+                and _region_country_id(record) not in (None, facts.id)
             ]
-            page = matching[:limit_regions]
-            regions = [normalize_region_summary(record.data) for record in page]
-            regions_page = PageInfo(has_more=len(matching) > len(page))
+            names: dict[str, str] = {}
+            if lost:
+                countries_read = await self._caller.try_read(
+                    operation,
+                    ALL_COUNTRIES_PROCEDURE,
+                    {},
+                    credentials=credentials,
+                    correlation_id=correlation_id,
+                )
+                if isinstance(countries_read, UpstreamRead):
+                    reads.append(countries_read)
+                    names = country_name_index(country_records(countries_read.data))
+                else:
+                    warnings.append("country names of lost core regions were unavailable")
+            economy = country_economy(matching, summaries, lost, names)
+            page = summaries[:limit_regions]
+            regions = page
+            regions_page = PageInfo(has_more=len(summaries) > len(page))
             if not matching:
                 warnings.append("no regions were listed for this country")
+            warnings.append(
+                "regions are sorted by income, highest first; economy totals cover every "
+                "region the country holds, not only the listed page"
+            )
+        warnings.append(
+            "income figures (daily_income, income_total) are the game's own region and "
+            "country income values; the game does not document whether they are per day "
+            "or per hour, so do not convert them to a period. treasury is the country's "
+            "current money balance"
+        )
 
         return GetCountryOverviewResult(
             observed_at=composite_observed_at(reads),
             warnings=warnings,
             country=facts,
+            economy=economy,
             regions=regions,
             regions_page=regions_page,
         )

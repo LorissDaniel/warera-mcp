@@ -303,6 +303,7 @@ class CountryFacts(DomainModel):
     ruling_party_id: str | None = None
     taxes: dict[str, float] | None = None
     daily_income: dict[str, float] | None = None
+    treasury: float | None = None
     unrest_bar: float | None = None
     unrest_bar_max: float | None = None
     wars_with: list[str] | None = None
@@ -322,12 +323,44 @@ class RegionSummary(DomainModel):
     climate: str | None = None
     biome: str | None = None
     strategic_resource: str | None = None
+    income_total: float | None = None
+    company_count: int | None = None
+    employee_count: int | None = None
+    is_core: bool | None = None
+    initial_country_id: str | None = None
+
+
+class LostCoreRegion(DomainModel):
+    """A region the country started with that another country now holds."""
+
+    id: str
+    name: str | None = None
+    held_by_country_id: str | None = None
+    held_by_name: str | None = None
+    income_total: float | None = None
+
+
+class CountryEconomy(DomainModel):
+    """Totals over every region the country holds, split into core and conquered."""
+
+    region_count: int = 0
+    core_region_count: int = 0
+    conquered_region_count: int = 0
+    income_total: float = 0
+    core_income: float = 0
+    conquered_income: float = 0
+    income_breakdown: dict[str, float] = Field(default_factory=dict)
+    company_count: int = 0
+    employee_count: int = 0
+    lost_core_regions: list[LostCoreRegion] = Field(default_factory=list)
+    lost_core_income: float = 0
 
 
 class GetCountryOverviewResult(ToolResult):
     """Output of ``get_country_overview``."""
 
     country: CountryFacts
+    economy: CountryEconomy | None = None
     regions: list[RegionSummary] | None = None
     regions_page: PageInfo | None = None
 

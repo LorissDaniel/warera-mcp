@@ -317,6 +317,65 @@ def test_get_country_overview_with_regions(settings: Settings, stub: UpstreamStu
     run_mcp(settings, stub, scenario)
 
 
+def test_get_country_overview_economy_splits_core_conquered_and_lost(
+    settings: Settings, stub: UpstreamStub
+) -> None:
+    seed_public_routes(stub)
+    stub.route(
+        "country.getCountryById",
+        {"_id": "c1", "name": "Italy", "money": 250.5, "taxes": {"income": 10}},
+    )
+
+    def region(rid: str, owner: str, initial: str, total: float, dev: float) -> dict[str, Any]:
+        return {
+            "_id": rid,
+            "name": f"R-{rid}",
+            "country": owner,
+            "initialCountry": initial,
+            "companyCount": 3,
+            "employeeCount": 7,
+            "income": {"development": dev, "employeeIncomeTax": total - dev, "total": total},
+        }
+
+    stub.route(
+        "region.getRegionsObject",
+        {
+            "r1": region("r1", "c1", "c1", 2.0, 0.5),
+            "r2": region("r2", "c1", "c2", 5.0, 1.0),
+            "r3": region("r3", "c2", "c1", 4.0, 1.0),
+            "r4": region("r4", "c2", "c2", 9.0, 2.0),
+        },
+    )
+
+    async def scenario(session: Any) -> None:
+        result = await session.call_tool(
+            "get_country_overview", {"country_id": "c1", "include_regions": True}
+        )
+        payload = result.structuredContent
+        assert result.isError is False
+        assert payload["country"]["treasury"] == pytest.approx(250.5)
+        assert [r["id"] for r in payload["regions"]] == ["r2", "r1"]
+        assert payload["regions"][0]["is_core"] is False
+        assert payload["regions"][1]["is_core"] is True
+        economy = payload["economy"]
+        assert economy["region_count"] == 2
+        assert economy["core_income"] == pytest.approx(2.0)
+        assert economy["conquered_income"] == pytest.approx(5.0)
+        assert economy["income_total"] == pytest.approx(7.0)
+        assert economy["income_breakdown"] == {
+            "development": pytest.approx(1.5),
+            "employeeIncomeTax": pytest.approx(5.5),
+        }
+        assert economy["company_count"] == 6
+        assert economy["employee_count"] == 14
+        lost = economy["lost_core_regions"]
+        assert [(r["id"], r["held_by_name"]) for r in lost] == [("r3", "Gaul")]
+        assert economy["lost_core_income"] == pytest.approx(4.0)
+        assert any("per day or per hour" in w for w in payload["warnings"])
+
+    run_mcp(settings, stub, scenario)
+
+
 def test_get_country_overview_by_name_is_exact(settings: Settings, stub: UpstreamStub) -> None:
     seed_public_routes(stub)
 

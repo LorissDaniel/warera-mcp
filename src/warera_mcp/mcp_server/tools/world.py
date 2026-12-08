@@ -20,9 +20,13 @@ from warera_mcp.mcp_server.tools.base import (
 )
 
 GET_COUNTRY_OVERVIEW_DESCRIPTION = (
-    "Get selected verified facts about a country plus, optionally, its regions. Names are matched "
-    "exactly and case-insensitively, and this is a current snapshot only. It does not report war "
-    "relationships — use get_country_wars for those."
+    "Get selected verified facts about a country (taxes, income breakdown, treasury, "
+    "development, unrest) plus, optionally, its regions. With include_regions it also returns "
+    "an economy summary over every held region: income split into core and conquered regions, "
+    "companies and employees, and the country's core regions now held by others. Regions are "
+    "listed highest income first. Names are matched exactly and case-insensitively, and this "
+    "is a current snapshot only. It does not report war relationships — use get_country_wars "
+    "for those."
 )
 
 GET_REGION_DESCRIPTION = (
@@ -60,7 +64,11 @@ def register(mcp: FastMCP) -> None:
             ),
         ] = None,
         include_regions: Annotated[
-            bool, Field(default=False, description="Also list the country's regions.")
+            bool,
+            Field(
+                default=False,
+                description="Also list the country's regions and its economy summary.",
+            ),
         ] = False,
         limit_regions: Annotated[
             int, Field(ge=1, le=20, default=10, description="Maximum regions to list (1-20).")

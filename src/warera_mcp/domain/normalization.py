@@ -514,6 +514,7 @@ def normalize_country(
         ruling_party_id=_ident(record, "rulingParty"),
         taxes=taxes,
         daily_income=_numeric_map(record, "income"),
+        treasury=_number(record, "money"),
         unrest_bar=_number(unrest, "bar") if unrest else None,
         unrest_bar_max=_number(unrest, "barMax") if unrest else None,
         wars_with=_id_list(record, "warsWith", "wars_with"),
@@ -528,6 +529,9 @@ def normalize_country(
 def normalize_region_summary(payload: object) -> RegionSummary:
     """Normalize a region record into the compact country-overview projection."""
     record = record_of(payload, "$.region")
+    income = record.child("income")
+    owner = _ident(record, "country", "countryId")
+    initial = _ident(record, "initialCountry")
     return RegionSummary(
         id=_ident(record, "_id", "id", "regionId") or "",
         name=_text(record, "name"),
@@ -536,6 +540,11 @@ def normalize_region_summary(payload: object) -> RegionSummary:
         climate=_text(record, "climate"),
         biome=_text(record, "biome"),
         strategic_resource=_text(record, "strategicResource"),
+        income_total=_number(income, "total") if income else None,
+        company_count=_integer(record, "companyCount"),
+        employee_count=_integer(record, "employeeCount"),
+        is_core=owner == initial if owner and initial else None,
+        initial_country_id=initial,
     )
 
 

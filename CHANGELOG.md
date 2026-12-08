@@ -15,6 +15,11 @@ Aligned with WarEra v0.27–v0.28 (verified against the live API on 2026-12-07).
   `get_country_unrest` (unrest bar and contributions) and `get_combat_buffs` (pill
   buffs/debuffs across a country's or an alliance's players, with expiries, units and
   strongest affected players).
+- `get_country_overview` now reports the country's `treasury`. With `include_regions`
+  it adds an `economy` summary over every held region (income split into core and
+  conquered regions, income breakdown, companies, employees, and core regions now held
+  by other countries) and lists regions highest income first, each with its income,
+  company and employee counts and core status.
 - **Removed** the public hosted endpoint from the README; run the server locally.
 - Faster batching for large scans: `batch_max_size` now defaults to 50 (WarEra counts
   HTTP requests, not batched calls, against its 100/min anonymous limit) and
