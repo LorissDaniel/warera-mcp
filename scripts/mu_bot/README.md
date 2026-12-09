@@ -50,6 +50,14 @@ La stima si aggiorna anche da sola: pochi secondi dopo ogni adesione o ritiro (i
 ravvicinati vengono raggruppati) e ogni 10 minuti, perché salute, pillole e tempo di fine
 round cambiano da soli.
 
+Il messaggio resta **in fondo al canale**: quando sotto la ricognizione aperta si
+accumulano 15 messaggi di altri (`BUMP_AFTER_MESSAGES` in `bot.py`), il bot la ripubblica
+in fondo con gli stessi dati e bottoni e cancella quella vecchia. La copia non pinga di
+nuovo il ruolo e le adesioni restano, perché stanno nel database. Per contare, il bot
+riceve gli eventi dei messaggi del canale (intent `guild_messages`, non privilegiato), ma
+non ne legge il testo. I link al messaggio vecchio, come quello mostrato a chi ha aperto
+la ricognizione, dopo la ripubblicazione non portano più al messaggio.
+
 Il collegamento Discord ↔ WarEra è **sulla fiducia**: il bot controlla solo che lo
 username sia un membro della MU e che non sia già collegato a un altro Discord. Se
 qualcuno sbaglia, un comandante usa `/scollega @utente`.

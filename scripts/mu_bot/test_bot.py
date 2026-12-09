@@ -2,11 +2,21 @@
 
 import asyncio
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import discord
 import pytest
 
-from mu_bot.bot import ReconBot, Wizard, cmd_link, cmd_quick, cmd_recon, cmd_unlink, parse_bonus
+from mu_bot.bot import (
+    BUMP_AFTER_MESSAGES,
+    ReconBot,
+    Wizard,
+    cmd_link,
+    cmd_quick,
+    cmd_recon,
+    cmd_unlink,
+    parse_bonus,
+)
 from mu_bot.config import Settings, load_env_file
 from mu_bot.render import parse_id, quick_embed, recon_embed
 from mu_bot.store import LinkTaken, ReconAlreadyOpen, Store
@@ -354,3 +364,77 @@ def test_pilled_members_who_did_not_join(store: Store) -> None:
     assert {f.name: f.value for f in none.fields}["Pillati che non hanno aderito (0)"] == (
         "Nessun altro membro pillato."
     )
+
+
+def message(channel_id: int, bot: bool = False) -> SimpleNamespace:
+    return SimpleNamespace(
+        author=SimpleNamespace(bot=bot), guild=object(), channel=SimpleNamespace(id=channel_id)
+    )
+
+
+def test_open_recon_moves_down_after_enough_messages(store: Store) -> None:
+    recon = new_recon(store)
+    store.set_message(recon.id, 100)
+    bot = ReconBot(SETTINGS, store)
+    bumped: list[int] = []
+
+    async def fake_bump(rid: int) -> None:
+        bumped.append(rid)
+
+    bot.bump = fake_bump  # type: ignore[method-assign]
+
+    async def run() -> None:
+        await bot.on_message(message(99))  # another channel
+        await bot.on_message(message(2, bot=True))  # bots, the recon bot included
+        for _ in range(BUMP_AFTER_MESSAGES - 1):
+            await bot.on_message(message(2))
+        await asyncio.sleep(0)
+        assert bumped == []
+        await bot.on_message(message(2))
+        await asyncio.sleep(0)
+        assert bumped == [recon.id]
+        for _ in range(BUMP_AFTER_MESSAGES - 1):  # the count starts again
+            await bot.on_message(message(2))
+        await asyncio.sleep(0)
+        assert bumped == [recon.id]
+        store.close_recon(recon.id)
+        for _ in range(BUMP_AFTER_MESSAGES):
+            await bot.on_message(message(2))
+        await asyncio.sleep(0)
+        assert bumped == [recon.id]
+
+    asyncio.run(run())
+
+
+def test_bump_reposts_without_ping_and_deletes_the_old_message(store: Store) -> None:
+    recon = new_recon(store)
+    store.set_message(recon.id, 100)
+    bot = ReconBot(SETTINGS, store)
+    bot._embeds[recon.id] = discord.Embed(title="stima")
+    sent: list[dict] = []
+    deleted: list[int] = []
+
+    class Old:
+        def __init__(self, mid: int) -> None:
+            self.mid = mid
+
+        async def delete(self) -> None:
+            deleted.append(self.mid)
+
+    class Channel:
+        async def send(self, **kw: object) -> SimpleNamespace:
+            sent.append(kw)
+            return SimpleNamespace(id=200)
+
+        def get_partial_message(self, mid: int) -> Old:
+            return Old(mid)
+
+    bot.get_partial_messageable = lambda *a, **k: Channel()  # type: ignore[method-assign]
+    asyncio.run(bot.bump(recon.id))
+    assert store.get_recon(recon.id).message_id == 200  # type: ignore[union-attr]
+    assert deleted == [100]
+    (kw,) = sent
+    assert kw["embed"].title == "stima"
+    assert kw["view"] is not None
+    mentions = kw["allowed_mentions"]
+    assert not (mentions.everyone or mentions.users or mentions.roles)

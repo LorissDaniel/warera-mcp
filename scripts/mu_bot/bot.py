@@ -42,6 +42,7 @@ REFRESH_COOLDOWN_S = 30.0
 AUTO_REFRESH_MIN = 10
 ROSTER_TTL_S = 600.0
 WIZARD_TIMEOUT_S = 600.0  # under the 15 minutes an interaction token can still edit
+BUMP_AFTER_MESSAGES = 15  # messages by others below an open recon before it moves to the bottom
 Mode = Literal["recon", "quick"]
 
 BUTTONS = {
@@ -302,7 +303,8 @@ class Wizard(discord.ui.View):
 
 class ReconBot(discord.Client):
     def __init__(self, settings: Settings, store: Store) -> None:
-        super().__init__(intents=discord.Intents(guilds=True))
+        # guild_messages: only to count messages below the recon; their text is never read
+        super().__init__(intents=discord.Intents(guilds=True, guild_messages=True))
         self.settings, self.store = settings, store
         self.tree = app_commands.CommandTree(self)
         self.http_client: httpx.AsyncClient | None = None
@@ -312,6 +314,9 @@ class ReconBot(discord.Client):
         self._pending: dict[int, asyncio.Task] = {}
         self._last_refresh: dict[int, float] = {}
         self._roster: tuple[float, dict[str, str]] | None = None
+        self._below: dict[int, int] = {}  # recon id → messages by others since it was posted
+        self._embeds: dict[int, discord.Embed] = {}  # last embed shown, reused when reposting
+        self._background: set[asyncio.Task] = set()
 
     @property
     def api(self) -> Api:
@@ -417,19 +422,7 @@ class ReconBot(discord.Client):
             recon = self.store.get_recon(recon_id)
             if recon is None or recon.message_id is None:
                 return
-            joined = list(self.store.participants(recon_id))
-            everyone = await snapshot(
-                self.api,
-                self.settings.mu_id,
-                user_ids=joined,
-                battle_id=recon.battle_id,
-                bonus=recon.bonus,
-                food=recon.food,
-                plus_members=True,
-            )
-            snap, others = split(everyone, joined)
-            pilled = [e for e in others if e.pill_state == "pillato"]
-            embed = recon_embed(recon, snap, closed_by=closed_by, pilled_out=pilled)
+            embed = await self.render(recon, closed_by)
             channel = self.get_partial_messageable(recon.channel_id, guild_id=recon.guild_id)
             msg = channel.get_partial_message(recon.message_id)
             try:
@@ -438,6 +431,75 @@ class ReconBot(discord.Client):
                 log.warning("messaggio della ricognizione #%d cancellato: la chiudo", recon_id)
                 self.store.close_recon(recon_id)
             self._last_refresh[recon_id] = time.monotonic()
+
+    async def render(self, recon: Recon, closed_by: str | None = None) -> discord.Embed:
+        joined = list(self.store.participants(recon.id))
+        everyone = await snapshot(
+            self.api,
+            self.settings.mu_id,
+            user_ids=joined,
+            battle_id=recon.battle_id,
+            bonus=recon.bonus,
+            food=recon.food,
+            plus_members=True,
+        )
+        snap, others = split(everyone, joined)
+        pilled = [e for e in others if e.pill_state == "pillato"]
+        embed = recon_embed(recon, snap, closed_by=closed_by, pilled_out=pilled)
+        self._embeds[recon.id] = embed
+        return embed
+
+    # ----------------------------------------------------------- keep in view
+
+    async def on_message(self, message: discord.Message) -> None:
+        """Count messages below the open recon; past a threshold, move it to the bottom."""
+        if message.author.bot or message.guild is None:
+            return
+        recon = self.store.open_recon()
+        if recon is None or recon.message_id is None or message.channel.id != recon.channel_id:
+            return
+        if self.count_below(recon.id):
+            task = asyncio.create_task(self.bump(recon.id))
+            self._background.add(task)  # keep a reference until it is done
+            task.add_done_callback(self._background.discard)
+
+    def count_below(self, recon_id: int) -> bool:
+        """One more message below the recon; True when it is time to repost it."""
+        n = self._below.get(recon_id, 0) + 1
+        self._below[recon_id] = 0 if n >= BUMP_AFTER_MESSAGES else n
+        return n >= BUMP_AFTER_MESSAGES
+
+    async def bump(self, recon_id: int) -> None:
+        """Repost the open recon at the bottom of its channel and delete the old message."""
+        async with self._locks.setdefault(recon_id, asyncio.Lock()):
+            recon = self.store.get_recon(recon_id)
+            if recon is None or not recon.is_open or recon.message_id is None:
+                return
+            try:
+                embed = self._embeds.get(recon_id) or await self.render(recon)
+            except httpx.HTTPError:
+                log.exception("stima per ripubblicare la ricognizione #%d fallita", recon_id)
+                return
+            channel = self.get_partial_messageable(recon.channel_id, guild_id=recon.guild_id)
+            try:
+                new = await channel.send(
+                    content=f"Ricognizione aperta da <@{recon.started_by}>: premete **Aderisco**.",
+                    embed=embed,
+                    view=recon_view(recon.id),
+                    allowed_mentions=discord.AllowedMentions.none(),  # the ping was at opening
+                )
+            except discord.HTTPException as e:
+                log.warning("ripubblicazione ricognizione #%d fallita: %s", recon_id, e)
+                return
+            self.store.set_message(recon_id, new.id)
+            self._below[recon_id] = 0
+            try:
+                await channel.get_partial_message(recon.message_id).delete()
+            except discord.NotFound:
+                pass
+            except discord.HTTPException as e:
+                log.warning("vecchio messaggio ricognizione #%d non cancellato: %s", recon_id, e)
+            log.info("ricognizione #%d ripubblicata in fondo", recon_id)
 
     # -------------------------------------------------------------- actions
 
@@ -507,6 +569,7 @@ class ReconBot(discord.Client):
             )
             return
         self.store.set_message(recon.id, msg.id)
+        self._below[recon.id] = 0
         await interaction.edit_original_response(
             content=f"Ricognizione #{recon.id} aperta: {msg.jump_url}"
         )
