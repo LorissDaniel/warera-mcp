@@ -139,6 +139,19 @@ def test_recon_embed_counts_only_players_out_of_debuff(store: Store) -> None:
     assert len(e) <= 6000
 
 
+def test_player_names_are_not_markdown(store: Store) -> None:
+    def tired(uid: str, name: str) -> dict:
+        end = (NOW + timedelta(hours=4)).isoformat()
+        return {**PROFILE, "_id": uid, "username": name, "buffs": {"debuffEndAt": end}}
+
+    snap = snap_of([PROFILE, tired("u2", "Luke_Skywalker"), tired("u3", "denyse_")])
+    snap.debuff_hours_left.update({"Luke_Skywalker": 4, "denyse_": 4})
+    fields = {f.name: f.value for f in recon_embed(new_recon(store), snap).fields}
+    assert fields["Esclusi: in debuff"] == (
+        r"Luke\_Skywalker (ancora 4h00), denyse\_ (ancora 4h00)"
+    )
+
+
 def test_recon_embed_without_round_and_many_players(store: Store) -> None:
     many = [{**PROFILE, "_id": f"u{i}", "username": f"player{i:03d}"} for i in range(60)]
     e = recon_embed(new_recon(store), snap_of(many, round_hours=None))

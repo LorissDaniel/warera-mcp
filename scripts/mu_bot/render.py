@@ -21,6 +21,11 @@ def parse_id(text: str) -> str | None:
     return m.group(1) if m else None
 
 
+def md(text: str) -> str:
+    """Player names as plain text: underscores and asterisks must not turn into markdown."""
+    return discord.utils.escape_markdown(text)
+
+
 def hm(hours: float) -> str:
     h, m = divmod(round(hours * 60), 60)
     return f"{h}h{m:02d}" if h else f"{m} min"
@@ -107,11 +112,11 @@ def estimate_embed(
 
     if snap.excluded:
         names = ", ".join(
-            f"{x.username} (ancora {hm(snap.debuff_hours_left.get(x.username, 0.0))})"
+            f"{md(x.username)} (ancora {hm(snap.debuff_hours_left.get(x.username, 0.0))})"
             for x in snap.excluded
         )
         e.add_field(name="Esclusi: in debuff", value=names[:1024], inline=False)
-    warns = [f"{x.username}: {'; '.join(x.warnings)}" for x in snap.estimates if x.warnings]
+    warns = [f"{md(x.username)}: {'; '.join(x.warnings)}" for x in snap.estimates if x.warnings]
     if snap.missing:
         warns.append(f"{len(snap.missing)} profili non letti dall'API")
     if warns:

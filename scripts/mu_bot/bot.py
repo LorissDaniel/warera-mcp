@@ -21,7 +21,7 @@ from discord import app_commands
 from discord.ext import tasks
 
 from mu_bot.config import Settings
-from mu_bot.render import parse_id, quick_embed, recon_embed
+from mu_bot.render import md, parse_id, quick_embed, recon_embed
 from mu_bot.store import LinkTaken, Recon, ReconAlreadyOpen, Store
 from mu_damage.api import (
     MAX_BATTLE_BONUS,
@@ -554,9 +554,9 @@ class ReconBot(discord.Client):
             joined = self.store.join(rid, user.id, link.warera_id)
             await reply(
                 interaction,
-                f"Ci sei come **{link.username}**. La stima si aggiorna tra pochi secondi."
+                f"Ci sei come **{md(link.username)}**. La stima si aggiorna tra pochi secondi."
                 if joined
-                else f"Hai già aderito come **{link.username}**.",
+                else f"Hai già aderito come **{md(link.username)}**.",
             )
             if joined:
                 self.schedule(rid)
@@ -600,13 +600,13 @@ class ReconBot(discord.Client):
             self.store.link(interaction.user.id, wid, name)
         except LinkTaken as e:
             await interaction.followup.send(
-                f"**{name}** è già collegato a <@{e.owner}>. Se è un errore chiedi a un "
+                f"**{md(name)}** è già collegato a <@{e.owner}>. Se è un errore chiedi a un "
                 "comandante di usare `/scollega`.",
                 ephemeral=True,
                 allowed_mentions=discord.AllowedMentions.none(),
             )
             return
-        msg = f"Collegato a **{name}**."
+        msg = f"Collegato a **{md(name)}**."
         recon = self.store.get_recon(recon_id) if recon_id is not None else None
         if recon_id is not None and recon is not None and not recon.is_open:
             msg += " La ricognizione però è stata chiusa nel frattempo."
