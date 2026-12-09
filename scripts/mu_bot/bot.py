@@ -458,7 +458,14 @@ class ReconBot(discord.Client):
         recon = self.store.open_recon()
         if recon is None or recon.message_id is None or message.channel.id != recon.channel_id:
             return
-        if self.count_below(recon.id):
+        bump = self.count_below(recon.id)
+        log.info(
+            "ricognizione #%d: %d/%d messaggi sotto",
+            recon.id,
+            BUMP_AFTER_MESSAGES if bump else self._below[recon.id],
+            BUMP_AFTER_MESSAGES,
+        )
+        if bump:
             task = asyncio.create_task(self.bump(recon.id))
             self._background.add(task)  # keep a reference until it is done
             task.add_done_callback(self._background.discard)
